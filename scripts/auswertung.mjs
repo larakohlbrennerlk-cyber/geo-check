@@ -34,8 +34,8 @@ async function geminiErsatz(prompt) {
 
 export const extraktor = () => (process.env.ANTHROPIC_API_KEY ? { name: 'haiku', fn: haiku } : { name: 'gemini-ersatz', fn: geminiErsatz });
 
-const norm = (s) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/\b(ag|gmbh|sa|sarl|und|&)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
-const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+export const norm = (s) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/\b(ag|gmbh|sa|sarl|und|&)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+export const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 
 export function textabgleich(b, antwort) {
   const dom = b.domain.replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '');
