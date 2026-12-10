@@ -1,19 +1,16 @@
 ---
 import Base from '../layouts/Base.astro';
 ---
-<Base title="GEO-Check: Werden Sie von der KI genannt?">
+<Base title="GEO-Check: Nennt die KI Ihren Betrieb?">
   <div class="einstieg">
-    <section>
+    <section class="intro">
+      <p class="vorspann">Für Salons, Gastro, Handwerk und Praxen in der Deutschschweiz</p>
       <h1>Nennt die KI Ihren Betrieb?</h1>
-      <p class="lead">Wir stellen ChatGPT, Gemini, Perplexity und Google die Fragen Ihrer Kundschaft und zeigen, wer genannt wird.</p>
-      <ol class="ablauf">
-        <li><div><strong>Sie geben Ihren Betrieb an</strong><span>Name, Website, Ort. Wir schlagen Branche, Leistungen und Themen wie Jobs oder Online-Shop vor, Sie bestätigen.</span></div></li>
-        <li><div><strong>Wir fragen die Dienste</strong><span>Jede Frage mehrmals, weil die Antworten jedes Mal anders ausfallen.</span></div></li>
-        <li><div><strong>Sie erhalten den Bericht</strong><span>Mit Erwähnungsrate, Konkurrenz, zitierten Quellen und Befunden zu Ihrer Website. Jede Empfehlung nennt, wie gut sie belegt ist.</span></div></li>
-      </ol>
+      <p class="lead">Wir stellen ChatGPT, Gemini, Perplexity und Google die Fragen Ihrer Kundschaft und zeigen Ihnen, wer genannt wird.</p>
+      <a class="haupt-link" href="#check">Check starten</a>
     </section>
-
-    <form id="check" class="formular" novalidate>
+    <form id="check" class="formular" aria-labelledby="formtitel" novalidate>
+      <h2 id="formtitel" class="formtitel">Ihr Betrieb</h2>
       <div class="feld">
         <label for="code">Einladungscode</label>
         <input id="code" name="code" autocomplete="off" required />
@@ -68,6 +65,63 @@ import Base from '../layouts/Base.astro';
       </div>
     </form>
   </div>
+
+  <section class="beispiel" aria-labelledby="bsp-titel">
+    <div class="antwort" role="img" aria-label="Beispiel einer KI-Antwort mit drei genannten Betrieben, Ihr Betrieb fehlt">
+      <p class="frage">Welche Schreinerei in Muttenz ist für Einbauschränke empfehlenswert?</p>
+      <ol class="treffer">
+        <li><strong>Schreinerei Wanner</strong><span>Einbauschränke nach Mass, seit 1994 im Dorfkern.</span></li>
+        <li><strong>Holzwerk Brodbeck</strong><span>Küchen und Schränke, Offerte innert drei Tagen.</span></li>
+        <li><strong>Möbel Ritter AG</strong><span>Grosse Auswahl, auch Montage.</span></li>
+      </ol>
+      <p class="fehlt">Ihr Betrieb steht nicht in der Antwort.</p>
+      <p class="bsp-hinweis">Beispiel mit erfundenen Betrieben.</p>
+    </div>
+    <div class="beispiel-text">
+      <h2 id="bsp-titel">Wer in der Antwort steht, bekommt den Anruf</h2>
+      <p>Immer mehr Kundinnen und Kunden fragen eine KI statt Google. Die Antwort nennt oft nur zwei bis fünf Betriebe.</p>
+      <p>Der Check zeigt, ob Ihrer dazugehört. Falls nicht, steht im Bericht, wer an Ihrer Stelle genannt wird und woher die KI das hat.</p>
+    </div>
+  </section>
+
+  <section class="inhalt" aria-labelledby="inh-titel">
+    <h2 id="inh-titel">Was im Bericht steht</h2>
+    <div class="inhalt-spalten">
+      <div>
+        <h3>Die Messung</h3>
+        <ul>
+          <li>Wie oft Sie genannt werden, je Dienst, als «7 von 12 Läufen».</li>
+          <li>Welche Betriebe stattdessen genannt werden, mit Namen.</li>
+          <li>Welche Seiten die KI als Quelle nennt, zum Beispiel Verzeichnisse oder Ihre eigene Website.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Ihre Website und was Sie tun können</h3>
+        <ul>
+          <li>Befunde zu Ihrer Website, zum Beispiel ob Preise und Ort für eine KI lesbar sind.</li>
+          <li>Eine Liste von Massnahmen in der Reihenfolge, in der sie sich lohnen.</li>
+          <li>Texte und Code zum Kopieren, mit dem Hinweis «Entwurf, bitte prüfen».</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="schritte" aria-labelledby="sch-titel">
+    <h2 id="sch-titel">So läuft der Check ab</h2>
+    <ol>
+      <li><span class="nr" aria-hidden="true">1</span><div><strong>Sie geben Ihren Betrieb an</strong><p>Name, Website und Ort. Wir schlagen Branche, Leistungen und Themen wie Stellen oder Online-Shop vor, Sie bestätigen.</p></div></li>
+      <li><span class="nr" aria-hidden="true">2</span><div><strong>Wir stellen die Fragen Ihrer Kundschaft</strong><p>Jede Frage mehrmals, weil die Antworten jedes Mal anders ausfallen. Das dauert einige Minuten, Sie sehen den Fortschritt.</p></div></li>
+      <li><span class="nr" aria-hidden="true">3</span><div><strong>Sie erhalten den Bericht</strong><p>Als Webseite unter einem privaten Link. Jede Empfehlung nennt, wie gut sie belegt ist.</p></div></li>
+    </ol>
+  </section>
+
+  <section class="faq" aria-labelledby="faq-titel">
+    <h2 id="faq-titel">Häufige Fragen</h2>
+    <details><summary>Was kostet der Check?</summary><p>Im Test nichts. Zugang gibt es nur mit Einladungscode.</p></details>
+    <details><summary>Wie verlässlich sind die Zahlen?</summary><p>Sie sind eine Momentaufnahme. Dieselbe Frage liefert bei einer KI nicht jedes Mal dieselbe Antwort, deshalb zeigen wir die Zahl der Läufe und die Spannweite. Die Abfragen laufen über die Schnittstellen der Dienste, die Oberflächen für Endnutzer können abweichen.</p></details>
+    <details><summary>Bringen die Empfehlungen etwas?</summary><p>Das ist nicht sicher. Die Forschung dazu ist dünn und stammt kaum aus der Schweiz. Jede Empfehlung trägt deshalb eine Marke, wie gut sie belegt ist. <a href="/methode/">Mehr zur Methode</a></p></details>
+    <details><summary>Was passiert mit meinen Daten?</summary><p>Ihre Angaben und der Bericht werden nach 30 Tagen gelöscht. Der Bericht ist nur über seinen Link erreichbar und nicht öffentlich.</p></details>
+  </section>
 </Base>
 
 <script>

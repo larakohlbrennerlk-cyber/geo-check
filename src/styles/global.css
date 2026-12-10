@@ -1,33 +1,34 @@
+@import '@fontsource-variable/bricolage-grotesque';
 @import '@fontsource-variable/geist';
 @import '@fontsource-variable/geist-mono';
 
-/* Eine Palette, ein Akzent (Tannengrün), ein Radius (6px). Hell und dunkel über Variablen. */
+/* Eine Palette: Terracotta als einziger Akzent auf kühlem Grau, Slate-Text. Ein Radius (12px). Hell und dunkel über Variablen. */
 :root {
-  --bg: #f3f5f4;
-  --flaeche: #ffffff;
-  --linie: #d5dcd9;
-  --text: #16201d;
-  --text-leise: #4a5853;
-  --akzent: #0b6a56;
+  --bg: #f1f2f4;
+  --flaeche: #fbfbfc;
+  --linie: #d9dce1;
+  --text: #1c2530;
+  --text-leise: #4b5563;
+  --akzent: #b4401f;
   --akzent-text: #ffffff;
-  --akzent-hell: #dcece7;
+  --akzent-hell: #f4e3dc;
   --warn: #8a4b0a;
   --warn-hell: #f6e7d2;
-  --fehler: #9b2c2c;
-  --r: 6px;
+  --fehler: #a02626;
+  --r: 12px;
   --breite: 1120px;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0e1412;
-    --flaeche: #151d1a;
-    --linie: #2a3631;
-    --text: #e6ece9;
-    --text-leise: #a3b2ac;
-    --akzent: #4cc3a4;
-    --akzent-text: #07231c;
-    --akzent-hell: #17302a;
+    --bg: #11161c;
+    --flaeche: #1a2129;
+    --linie: #2b3540;
+    --text: #e8ebef;
+    --text-leise: #a7b0bb;
+    --akzent: #ee8a68;
+    --akzent-text: #2a0f06;
+    --akzent-hell: #35211a;
     --warn: #e2b56f;
     --warn-hell: #2e2414;
     --fehler: #f19a9a;
@@ -36,7 +37,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--text); font-family: 'Geist Variable', system-ui, sans-serif; font-size: 1rem; line-height: 1.55; }
-h1, h2, h3 { line-height: 1.12; letter-spacing: -0.02em; margin: 0; font-weight: 650; }
+h1, h2, h3 { font-family: 'Bricolage Grotesque Variable', 'Geist Variable', system-ui, sans-serif; line-height: 1.12; letter-spacing: -0.02em; margin: 0; font-weight: 650; }
 h1 { font-size: clamp(2rem, 4.4vw, 3.4rem); }
 h2 { font-size: clamp(1.35rem, 2.2vw, 1.75rem); }
 h3 { font-size: 1.05rem; letter-spacing: -0.01em; }
@@ -55,17 +56,6 @@ a { color: var(--akzent); text-underline-offset: 3px; }
 main { padding-block: 3rem 5rem; }
 .fuss { border-top: 1px solid var(--linie); color: var(--text-leise); font-size: 0.9rem; }
 .fuss > div { padding-block: 1.5rem; display: grid; gap: 0.35rem; }
-
-/* Startseite: asymmetrisch, Text links, Formular rechts */
-.einstieg { display: grid; gap: 3rem; grid-template-columns: 1fr; align-items: start; }
-@media (min-width: 900px) { .einstieg { grid-template-columns: 1.05fr 0.95fr; gap: 4.5rem; } }
-.einstieg h1 { max-width: 14ch; }
-.einstieg .lead { margin-top: 1.25rem; font-size: 1.15rem; color: var(--text-leise); }
-.ablauf { margin: 2.5rem 0 0; padding: 0; list-style: none; display: grid; gap: 1rem; counter-reset: s; }
-.ablauf li { display: grid; grid-template-columns: 2rem 1fr; gap: 0.75rem; counter-increment: s; }
-.ablauf li::before { content: counter(s); font-family: 'Geist Mono Variable', monospace; color: var(--akzent); font-weight: 600; }
-.ablauf strong { display: block; font-weight: 600; }
-.ablauf span { color: var(--text-leise); }
 
 .formular { background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--r); padding: 1.5rem; display: grid; gap: 1.1rem; }
 .feld { display: grid; gap: 0.35rem; }
@@ -136,3 +126,54 @@ fieldset.feld { border: 0; padding: 0; margin: 0; }
 .thema-block { margin-top: 1.75rem; }
 .thema-block h3 { margin-bottom: 0.75rem; }
 .thema-block h4 { font-size: 0.95rem; margin-bottom: 0.5rem; }
+
+
+/* Startseite */
+.einstieg { display: grid; gap: 2.5rem; grid-template-columns: 1fr; align-items: start; }
+@media (min-width: 900px) { .einstieg { grid-template-columns: 1fr 440px; gap: 4.5rem; } .intro { padding-top: 2.5rem; } }
+.vorspann { color: var(--akzent); font-weight: 600; margin-bottom: 1rem; }
+.intro h1 { max-width: 13ch; font-size: clamp(2.4rem, 5.4vw, 4rem); }
+.intro .lead { margin-top: 1.25rem; font-size: 1.2rem; color: var(--text-leise); max-width: 36ch; }
+.haupt-link { display: inline-flex; align-items: center; margin-top: 2rem; min-height: 48px; padding: 0.8rem 1.4rem; background: var(--akzent); color: var(--akzent-text); font-weight: 600; border-radius: var(--r); text-decoration: none; transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.15s; white-space: nowrap; }
+.haupt-link:hover { opacity: 0.92; }
+.haupt-link:active { transform: translateY(1px) scale(0.99); }
+.formtitel { font-size: 1.3rem; }
+.formular { scroll-margin-top: 1.5rem; }
+
+.beispiel { margin-top: 6rem; display: grid; gap: 2.5rem; grid-template-columns: 1fr; align-items: center; }
+@media (min-width: 900px) { .beispiel { grid-template-columns: 1.1fr 0.9fr; gap: 5rem; } }
+.antwort { background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--r); padding: 1.5rem; display: grid; gap: 1rem; }
+.antwort .frage { font-weight: 600; background: var(--akzent-hell); border-radius: var(--r); padding: 0.75rem 1rem; max-width: none; }
+.treffer { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.9rem; }
+.treffer li { display: grid; gap: 0.1rem; }
+.treffer span { color: var(--text-leise); font-size: 0.95rem; }
+.antwort .fehlt { color: var(--fehler); font-weight: 600; border-top: 1px solid var(--linie); padding-top: 0.9rem; }
+.bsp-hinweis { color: var(--text-leise); font-size: 0.85rem; }
+.beispiel-text { display: grid; gap: 1rem; }
+.beispiel-text h2 { max-width: 18ch; }
+
+.inhalt { margin-top: 6rem; display: grid; gap: 2rem; }
+.inhalt-spalten { display: grid; gap: 2.5rem; grid-template-columns: 1fr; }
+@media (min-width: 800px) { .inhalt-spalten { grid-template-columns: 1fr 1fr; gap: 4rem; } }
+.inhalt h3 { margin-bottom: 0.9rem; }
+.inhalt ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.7rem; max-width: 52ch; }
+.inhalt li::marker { color: var(--akzent); }
+
+.schritte { margin-top: 6rem; display: grid; gap: 2rem; }
+.schritte ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.75rem; max-width: 46rem; }
+.schritte li { display: grid; grid-template-columns: 3.5rem 1fr; gap: 1rem; align-items: start; }
+.schritte .nr { font-family: 'Bricolage Grotesque Variable', sans-serif; font-size: 3rem; line-height: 0.9; font-weight: 700; color: var(--akzent); }
+.schritte strong { font-size: 1.1rem; }
+.schritte p { color: var(--text-leise); margin-top: 0.25rem; }
+
+.faq { margin-top: 6rem; display: grid; gap: 0.75rem; max-width: 46rem; }
+.faq h2 { margin-bottom: 0.75rem; }
+.faq details { border-bottom: 1px solid var(--linie); padding-block: 0.9rem; }
+.faq summary { cursor: pointer; font-weight: 600; min-height: 32px; list-style-position: inside; }
+.faq details p { margin-top: 0.6rem; color: var(--text-leise); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .intro > * { animation: ein 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .intro > :nth-child(2) { animation-delay: 0.06s; } .intro > :nth-child(3) { animation-delay: 0.12s; } .intro > :nth-child(4) { animation-delay: 0.18s; }
+  @keyframes ein { from { opacity: 0; transform: translateY(12px); } }
+}
