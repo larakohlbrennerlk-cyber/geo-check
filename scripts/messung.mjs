@@ -24,15 +24,16 @@ console.error(`${betrieb.name}: ${fragen.length} Fragen, ${aufgaben.length} Abfr
 
 async function arbeite(a) {
   const t0 = Date.now();
-  try {
-    const antwort = await DIENSTE[a.dienst](a.frage.text);
-    const ex = await extrahiere(antwort.text);
-    const abgleich = textabgleich(betrieb, antwort);
-    const laut = genanntLaut(betrieb, ex.firmen);
-    return { ...a, frage: a.frage, ms: Date.now() - t0, antwort, extraktion: ex,
-      genannt_extraktion: laut, genannt_text: abgleich.genannt, unsicher: laut !== abgleich.genannt,
-      quellenarten: antwort.quellen.map((u) => ({ url: u, art: quellenart(u, betrieb) })) };
-  } catch (e) { return { ...a, fehler: String(e.message ?? e), ms: Date.now() - t0 }; }
+  let antwort;
+  try { antwort = await DIENSTE[a.dienst](a.frage.text); } catch (e) { return { ...a, fehler: String(e.message ?? e), ms: Date.now() - t0 }; }
+  // Die bezahlte Antwort bleibt erhalten, auch wenn die Extraktion scheitert.
+  let ex = { firmen: [], angaben: [] }, exFehler;
+  try { ex = await extrahiere(antwort.text); } catch (e) { exFehler = String(e.message ?? e); }
+  const abgleich = textabgleich(betrieb, antwort);
+  const laut = exFehler ? null : genanntLaut(betrieb, ex.firmen);
+  return { ...a, ms: Date.now() - t0, antwort, extraktion: ex, extraktion_fehler: exFehler,
+    genannt_extraktion: laut, genannt_text: abgleich.genannt, unsicher: laut !== null && laut !== abgleich.genannt,
+    quellenarten: antwort.quellen.map((u) => ({ url: u, art: quellenart(u, betrieb) })) };
 }
 
 // Parallel, aber begrenzt (Ratenlimits).
@@ -58,6 +59,7 @@ for (const d of dienste) {
     erwaehnungen: genannt.length, rate: e.length ? +(genannt.length / e.length).toFixed(2) : null,
     spannweite_je_frage: raten.length ? [Math.min(...raten), Math.max(...raten)] : null,
     unsichere_faelle: e.filter((x) => x.unsicher).length,
+    ohne_extraktion: e.filter((x) => x.extraktion_fehler).length,
     top_konkurrenz: Object.entries(konk).filter(([n]) => !genanntLaut(betrieb, [{ name: n }])).sort((a, b) => b[1] - a[1]).slice(0, 5),
     quellenarten: arten,
     keine_uebersicht: d === 'google' ? e.filter((x) => x.antwort.keine_uebersicht).length : undefined,

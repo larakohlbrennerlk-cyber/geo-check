@@ -8,7 +8,7 @@ export const post = async (url, body, headers) => {
     const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) });
     const t = await r.text();
     if (r.ok) return JSON.parse(t);
-    if ((r.status === 429 || r.status >= 500) && versuch < 5 && !/quota/i.test(t)) { await warte(1500 * 2 ** versuch); continue; }
+    if ((r.status === 429 || r.status >= 500) && versuch < 5 && (!/quota/i.test(t) || versuch < 3)) { await warte(/quota/i.test(t) ? 20000 : 1500 * 2 ** versuch); continue; }
     throw new Error(`${url.split('?')[0]} -> ${r.status}: ${t.slice(0, 300)}`);
   }
 };

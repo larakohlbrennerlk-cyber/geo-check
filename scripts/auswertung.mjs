@@ -25,7 +25,7 @@ export function textabgleich(betrieb, antwort) {
   const name = norm(betrieb.name), dom = domain(betrieb.website);
   const imText = norm(antwort.text).includes(name);
   const inQuellen = antwort.quellen.some((u) => domain(u) === dom || domain(u).endsWith('.' + dom));
-  return { imText, inQuellen, genannt: imText || (dom && norm(antwort.text).includes(norm(dom))) };
+  return { imText, inQuellen, genannt: imText || (!!dom && norm(antwort.text).includes(norm(dom))) };
 }
 
 export function genanntLaut(betrieb, firmen) {
