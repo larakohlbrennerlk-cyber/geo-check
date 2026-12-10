@@ -51,6 +51,8 @@ function seite(html, url) {
     gegruendet: /(seit|gegründet|gründung)\s*(19|20)\d{2}/i.test(t),
     telefon: /(\+41|0041|\b0\d{2})[\s.]?\d{2,3}[\s.]?\d{2,3}[\s.]?\d{2}/.test(t),
     adresse: /\b\d{4}\s+[A-ZÄÖÜ][a-zäöüé-]+/.test(t),
+    titel: (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '').replace(/\s+/g, ' ').trim().slice(0, 160),
+    text_anfang: t.slice(0, 600),
     erster_absatz: erster.slice(0, 200),
     enthaelt_ort_und_name: null,
   };
@@ -81,16 +83,23 @@ export async function seitencheck(b) {
     robots_txt: robots.ok ? robotsGesperrt(robots.text) : 'keine robots.txt (alles erlaubt)',
     sitemap: sitemapInfo,
     seiten,
-    befunde: befunde(seiten, robots),
+    befunde: befunde(seiten, robots, b),
   };
 }
 
 // Befunde nach der Tabelle im Konzept, jeweils mit Belegmarke.
-function befunde(seiten, robots) {
+function befunde(seiten, robots, betrieb = {}) {
   const b = [];
   const s0 = seiten[0];
   if (!s0) return [{ text: 'Startseite nicht abrufbar', marke: 'technisch' }];
   if (seiten.every((s) => s.html_fast_leer)) b.push({ text: 'Inhalt fehlt im HTML (Seite wird vermutlich erst im Browser aufgebaut, KI-Crawler sehen kaum Text)', marke: 'technische Voraussetzung' });
+  const ortsname = String(betrieb.ort || '').replace(/\s+(AG|AI|AR|BE|BL|BS|FR|GE|GL|GR|JU|LU|NE|NW|OW|SG|SH|SO|SZ|TG|TI|UR|VD|VS|ZG|ZH)$/, '').trim();
+  if (ortsname) {
+    const imOrt = (x) => x && x.toLowerCase().includes(ortsname.toLowerCase());
+    const orte = [s0.titel, s0.h1, s0.text_anfang];
+    const wo = ['Seitentitel', 'Überschrift', 'Seitenanfang'].filter((_, i) => imOrt(orte[i]));
+    if (!wo.length) b.push({ text: `Der Ort «${ortsname}» steht weder im Seitentitel noch in der Überschrift noch am Anfang der Startseite («${(s0.titel || '').slice(0, 70)}»)`, marke: 'bedingt (Chen und Koudas 2026: Titel und Absätze, die zu den Fragen passen, werden häufiger zitiert)' });
+  }
   if (!seiten.some((s) => s.preise)) b.push({ text: 'Keine Preise oder Preisrahmen auf den geprüften Seiten', marke: 'belegt im Laborversuch (Vishwakarma 2026)' });
   if (!seiten.some((s) => s.datum_sichtbar)) b.push({ text: 'Kein Datum der letzten Aktualisierung sichtbar', marke: 'belegt im Laborversuch (Vishwakarma 2026)' });
   if (!seiten.some((s) => s.schema_typen.some((t) => /LocalBusiness|HairSalon|Store|Restaurant|Organization|Physician|Dentist|BeautySalon/i.test(t)))) b.push({ text: 'Keine strukturierten Daten (LocalBusiness oder passender Untertyp)', marke: 'Konvention, nicht belegt' });
