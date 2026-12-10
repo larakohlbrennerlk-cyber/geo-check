@@ -2,7 +2,7 @@
 const KI_CRAWLER = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'PerplexityBot', 'Google-Extended'];
 const UA = 'Mozilla/5.0 (compatible; GEO-Check/0.1)';
 
-async function hole(url) {
+export async function hole(url) {
   try {
     const r = await fetch(url, { headers: { 'user-agent': UA }, redirect: 'follow', signal: AbortSignal.timeout(20000) });
     const text = r.ok ? await r.text() : '';

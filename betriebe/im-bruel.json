@@ -24,5 +24,9 @@
     ]
   },
   "region": "Birseck",
-  "kanton": "Basel-Landschaft"
+  "kanton": "Basel-Landschaft",
+  "themen_angaben": {
+    "stelle": "Pflegefachperson",
+    "lehre": "Fachfrau Gesundheit"
+  }
 }

@@ -10,6 +10,8 @@ const VORLAGEN = [
 ];
 const DIREKT = ['Was ist {firma} in {ort}?'];
 
+import { themenFragen } from './themen.mjs';
+
 const fuelle = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? `{${k}}`);
 
 // Ebenen: Stadt (volle Fragenliste), Region und Kanton (je 3 Fragen), Schweiz (2 Fragen ohne Ort).
@@ -52,5 +54,7 @@ export function fragenset(b) {
       out.push({ id: `${ebene[0]}${i + 1}`, art: 'branche', ebene, leistung, text: fuelle(t, { ...basis, leistung }) });
     });
   }
+  // Themen (Entscheid Lara, 10.12.2026): b.themen = ['jobs','ausbildung'], Angaben in b.themen_angaben.
+  if (b.themen?.length) out.push(...themenFragen(b, b.themen).fragen);
   return out;
 }

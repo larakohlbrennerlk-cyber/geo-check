@@ -7,6 +7,7 @@ import { fragenset } from './fragen.mjs';
 import { DIENSTE, MODELLE } from './dienste.mjs';
 import { auswerten, bericht, extraktor } from './auswertung.mjs';
 import { seitencheck } from './seitencheck.mjs';
+import { KATALOG } from './themen.mjs';
 
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
@@ -17,7 +18,9 @@ if (!datei) { console.error('Betriebsdatei fehlt (betriebe/<name>.json)'); proce
 const b = JSON.parse(await readFile(datei, 'utf8'));
 const laeufe = Number(opt('laeufe', 3));
 const dienste = (opt('dienste', 'openai,gemini,perplexity,google_ki')).split(',');
+if (opt('themen')) b.themen = opt('themen').split(',');
 let fragen = fragenset(b);
+if (flag('nur-themen')) fragen = fragen.filter((f) => f.art === 'thema');
 if (opt('fragen')) { const w = opt('fragen').split(','); fragen = fragen.filter((f) => w.includes(f.id)); }
 
 const auftraege = fragen.flatMap((frage) => dienste.flatMap((dienst) => Array.from({ length: laeufe }, (_, lauf) => ({ frage, dienst, lauf: lauf + 1 }))));
@@ -37,7 +40,7 @@ async function arbeiter() {
     const t0 = Date.now();
     try {
       const antwort = await mitWiederholung(() => DIENSTE[a.dienst](a.frage.text));
-      const ausw = await auswerten(b, antwort);
+      const ausw = await auswerten(b, antwort, a.frage.thema ? KATALOG[a.frage.thema].branche_hinweis : '');
       ergebnisse.push({ ...a, antwort, ausw, dauer_ms: Date.now() - t0 });
     } catch (e) { ergebnisse.push({ ...a, fehler: String(e.message || e), dauer_ms: Date.now() - t0 }); }
     if (++fertig % 10 === 0 || fertig === auftraege.length) console.log(`  ${fertig}/${auftraege.length}`);

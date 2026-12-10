@@ -1,5 +1,5 @@
 // Auswertung einer KI-Antwort: Extraktion per Modell (Haiku, sonst Gemini-Ersatz) und Textabgleich als Gegenprobe.
-const PROMPT = (b, text) => `Du liest die Antwort einer KI-Suche auf eine Kundenfrage. Gesucht ist, welche Betriebe darin genannt werden.
+const PROMPT = (b, text, hinweis = '') => `Du liest die Antwort einer KI-Suche auf eine Kundenfrage. Gesucht ist, welche Betriebe darin genannt werden.
 Zielbetrieb: "${b.name}" (Website ${b.domain}, ${b.ort}).
 Gib NUR JSON zurück, ohne Text davor oder danach, in dieser Form:
 {"firmen":[{"name":"...","domain":"... oder null","ist_ziel":true|false,"gleiche_branche":true|false,"angaben":["wörtlich genannte Angaben wie Adresse, Preis, Öffnungszeiten, Leistung"]}]}
@@ -7,7 +7,7 @@ Nur konkrete Betriebe aufnehmen (keine Marken, Verzeichnisse oder allgemeinen Ra
 Antwort der KI:
 """
 ${text.slice(0, 6000)}
-"""`;
+"""${hinweis ? `\nHinweis zur Frage: ${hinweis}` : ''}`;
 
 const json = (s) => { const m = s.match(/\{[\s\S]*\}/); if (!m) throw new Error('kein JSON: ' + s.slice(0, 100)); return JSON.parse(m[0]); };
 
@@ -45,11 +45,11 @@ export function textabgleich(b, antwort) {
   return { imText, inQuellen, domain: dom };
 }
 
-export async function auswerten(b, antwort) {
+export async function auswerten(b, antwort, hinweis = '') {
   const abgleich = textabgleich(b, antwort);
   if (!antwort.text.trim()) return { genannt: false, status: 'keine_antwort', abgleich, firmen: [] };
   let firmen = [], fehler = null;
-  try { firmen = (await extraktor().fn(PROMPT(b, antwort.text))).firmen ?? []; } catch (e) { fehler = String(e.message || e); }
+  try { firmen = (await extraktor().fn(PROMPT(b, antwort.text, hinweis))).firmen ?? []; } catch (e) { fehler = String(e.message || e); }
   if (fehler) return { genannt: abgleich.imText, status: 'nur_textabgleich', abgleich, firmen: [], fehler };
   const ziel = firmen.some((f) => f.ist_ziel);
   const status = ziel === abgleich.imText ? 'sicher' : 'unsicher'; // Widerspruch zwischen Extraktion und Textabgleich
@@ -72,7 +72,7 @@ export function bericht(b, laeufe) {
   // laeufe: [{dienst, frage, antwort, ausw}]
   const proDienst = {};
   for (const l of laeufe) {
-    const p = (proDienst[l.dienst] ??= { laeufe: 0, genannt: 0, unsicher: 0, fehler: 0, ohne_uebersicht: 0, nach_frage: {}, nach_ebene: {}, konkurrenz: {}, quellen: {} });
+    const p = (proDienst[l.dienst] ??= { laeufe: 0, genannt: 0, unsicher: 0, fehler: 0, ohne_uebersicht: 0, nach_frage: {}, nach_ebene: {}, nach_thema: {}, konkurrenz: {}, quellen: {} });
     if (l.fehler) { p.fehler++; continue; }
     if (l.antwort.keine_uebersicht) { p.ohne_uebersicht++; continue; }
     p.laeufe++;
@@ -80,6 +80,11 @@ export function bericht(b, laeufe) {
     if (l.ausw.status === 'unsicher') p.unsicher++;
     const f = (p.nach_frage[l.frage.id] ??= { laeufe: 0, genannt: 0 }); f.laeufe++; if (l.ausw.genannt) f.genannt++;
     const eb = (p.nach_ebene[l.frage.art === 'direkt' ? 'direkt' : l.frage.ebene ?? 'stadt'] ??= { laeufe: 0, genannt: 0 }); eb.laeufe++; if (l.ausw.genannt) eb.genannt++;
+    if (l.frage.art === 'thema') {
+      const t = (p.nach_thema[l.frage.thema] ??= { laeufe: 0, genannt: 0, konkurrenz: {}, quellen: {} }); t.laeufe++; if (l.ausw.genannt) t.genannt++;
+      for (const x of l.ausw.firmen) if (!x.ist_ziel && x.gleiche_branche !== false) { const nm = karte.get(x.name) ?? x.name; t.konkurrenz[nm] = (t.konkurrenz[nm] || 0) + 1; }
+      for (const q of l.antwort.quellen) { const h = q.domain || host(q.url); if (h) t.quellen[h] = (t.quellen[h] || 0) + 1; }
+    }
     for (const x of l.ausw.firmen) if (!x.ist_ziel && x.gleiche_branche !== false) { const nm = karte.get(x.name) ?? x.name; p.konkurrenz[nm] = (p.konkurrenz[nm] || 0) + 1; }
     for (const q of l.antwort.quellen) { const h = q.domain || host(q.url); if (h) p.quellen[h] = (p.quellen[h] || 0) + 1; }
   }
@@ -89,6 +94,11 @@ export function bericht(b, laeufe) {
     p.quellen_top8 = Object.entries(p.quellen).sort((a, b) => b[1] - a[1]).slice(0, 8);
     const raten = Object.values(p.nach_frage).map((f) => f.genannt / f.laeufe);
     p.spannweite_je_frage = raten.length ? [Math.min(...raten), Math.max(...raten)] : null;
+    for (const t of Object.values(p.nach_thema)) {
+      t.konkurrenz_top5 = Object.entries(t.konkurrenz).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      t.quellen_top8 = Object.entries(t.quellen).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      delete t.konkurrenz; delete t.quellen;
+    }
     delete p.konkurrenz; delete p.quellen;
   }
   return proDienst;
