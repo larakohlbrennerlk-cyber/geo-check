@@ -100,14 +100,26 @@ async function verarbeiten(m, env) {
   await fertigPruefen(id, env);
 }
 
-export default {
-  async fetch(request, env) {
+// Erlaubt die Hauptadresse und die Vorschau-Adressen derselben Pages-Domain (Ursprung pro Anfrage gesetzt).
+const ursprungOk = (o, env) => o === env.ERLAUBTER_URSPRUNG || /^https:\/\/[a-z0-9-]+\.geo-check-avk\.pages\.dev$/.test(o);
+
+async function behandeln(request, env) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(env) });
     if (url.pathname === '/api/auftrag' && request.method === 'POST') return neuerAuftrag(request, env);
     const m = url.pathname.match(/^\/api\/auftrag\/([a-f0-9]{32})$/);
     if (m && request.method === 'GET') return stand(m[1], env);
     return json({ fehler: 'Nicht gefunden' }, 404, cors(env));
+}
+
+export default {
+  async fetch(request, env) {
+    const res = await behandeln(request, env);
+    const o = request.headers.get('origin') || '';
+    if (!ursprungOk(o, env)) return res;
+    const h = new Headers(res.headers);
+    h.set('access-control-allow-origin', o); h.set('vary', 'Origin');
+    return new Response(res.body, { status: res.status, headers: h });
   },
   async queue(batch, env) {
     await Promise.all(batch.messages.map(async (msg) => {
