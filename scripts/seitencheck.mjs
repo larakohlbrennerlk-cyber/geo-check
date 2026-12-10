@@ -5,7 +5,9 @@ const UA = 'Mozilla/5.0 (compatible; GEO-Check/0.1)';
 async function hole(url) {
   try {
     const r = await fetch(url, { headers: { 'user-agent': UA }, redirect: 'follow', signal: AbortSignal.timeout(20000) });
-    return { ok: r.ok, status: r.status, url: r.url, text: r.ok ? await r.text() : '' };
+    const text = r.ok ? await r.text() : '';
+    const gesperrt = r.status === 403 || /<title[^>]*>\s*(Verifying your connection|Attention Required|Just a moment)/i.test(text);
+    return { ok: r.ok && !gesperrt, status: r.status, url: r.url, text: gesperrt ? '' : text, gesperrt };
   } catch (e) { return { ok: false, status: 0, url, text: '', fehler: String(e.message || e) }; }
 }
 
@@ -44,6 +46,11 @@ function seite(html, url) {
     datum_sichtbar: /(aktualisiert|stand|zuletzt geändert|updated)[^.]{0,40}\d{4}|\b\d{1,2}\.\s?\d{1,2}\.\s?20\d{2}\b/i.test(t),
     frage_antwort: /<(details|summary)\b|FAQPage|häufige fragen|faq/i.test(html),
     schema_typen: [...new Set(typen)],
+    bewertung_schema: /aggregateRating/i.test(html),
+    bewertungen_im_text: /\b(bewertung|rezension|sterne|kundenstimmen|erfahrungen)\w*/i.test(t),
+    gegruendet: /(seit|gegründet|gründung)\s*(19|20)\d{2}/i.test(t),
+    telefon: /(\+41|0041|\b0\d{2})[\s.]?\d{2,3}[\s.]?\d{2,3}[\s.]?\d{2}/.test(t),
+    adresse: /\b\d{4}\s+[A-ZÄÖÜ][a-zäöüé-]+/.test(t),
     erster_absatz: erster.slice(0, 200),
     enthaelt_ort_und_name: null,
   };
@@ -70,7 +77,7 @@ export async function seitencheck(b) {
   for (const u of urls) { const r = u === startseite.url ? startseite : await hole(u); if (r.ok) seiten.push(seite(r.text, u)); }
   for (const s of seiten) s.enthaelt_ort_und_name = null;
   return {
-    startseite_erreichbar: startseite.ok, startseite_status: startseite.status, fehler: startseite.fehler,
+    startseite_erreichbar: startseite.ok, startseite_gesperrt: !!startseite.gesperrt, startseite_status: startseite.status, fehler: startseite.fehler,
     robots_txt: robots.ok ? robotsGesperrt(robots.text) : 'keine robots.txt (alles erlaubt)',
     sitemap: sitemapInfo,
     seiten,
