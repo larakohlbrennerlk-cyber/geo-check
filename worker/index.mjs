@@ -88,6 +88,8 @@ async function fertigPruefen(id, env) {
 }
 
 async function verarbeiten(m, env) {
+  // Im Dashboard heisst das Secret teils OPEN_AI_KEY; beide Namen gelten.
+  if (!process.env.OPENAI_API_KEY) process.env.OPENAI_API_KEY = env.OPENAI_API_KEY || env.OPEN_AI_KEY || '';
   const { id, art } = m;
   const a = await env.DB.prepare('SELECT betrieb FROM auftraege WHERE id = ?').bind(id).first();
   if (!a) return; // gelöscht
