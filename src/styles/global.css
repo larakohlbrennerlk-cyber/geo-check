@@ -119,3 +119,20 @@ button.haupt[disabled] { opacity: 0.55; cursor: wait; }
 .feld legend { padding: 0; margin-bottom: 0.5rem; }
 .stapel { display: grid; gap: 0.6rem; margin-bottom: 0.4rem; }
 .zweispaltig h2 { margin-bottom: 0.6rem; }
+
+.haken { display: flex; align-items: center; gap: 0.5rem; font-weight: 400; font-size: 0.92rem; margin-top: 0.35rem; }
+.haken input { width: auto; margin: 0; }
+button.neben { background: transparent; color: var(--akzent); border: 1px solid var(--akzent); border-radius: var(--r); padding: 0.65rem 1rem; font: inherit; font-weight: 600; cursor: pointer; margin: 0.5rem 0 0.25rem; }
+button.neben:hover { background: var(--akzent-hell, rgba(11,106,86,0.08)); }
+button.neben:disabled { opacity: 0.6; cursor: default; }
+#schritt2 { display: grid; gap: 1.25rem; margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--linie); }
+#schritt2[hidden], #themen-feld[hidden] { display: none; }
+fieldset.feld { border: 0; padding: 0; margin: 0; }
+.themenliste { display: grid; gap: 0.9rem; }
+.thema { border-left: 2px solid var(--linie); padding-left: 0.9rem; }
+.thema .hilfe { margin: 0.2rem 0 0.3rem; }
+.fragen { margin: 0; padding-left: 1.1rem; font-size: 0.9rem; color: var(--text-leise); display: grid; gap: 0.2rem; }
+
+.thema-block { margin-top: 1.75rem; }
+.thema-block h3 { margin-bottom: 0.75rem; }
+.thema-block h4 { font-size: 0.95rem; margin-bottom: 0.5rem; }

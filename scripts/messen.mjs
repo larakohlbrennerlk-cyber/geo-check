@@ -7,7 +7,7 @@ import { fragenset } from './fragen.mjs';
 import { DIENSTE, MODELLE } from './dienste.mjs';
 import { auswerten, bericht, extraktor } from './auswertung.mjs';
 import { seitencheck } from './seitencheck.mjs';
-import { KATALOG } from './themen.mjs';
+import { hinweisFuer } from './themen.mjs';
 
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
@@ -40,7 +40,7 @@ async function arbeiter() {
     const t0 = Date.now();
     try {
       const antwort = await mitWiederholung(() => DIENSTE[a.dienst](a.frage.text));
-      const ausw = await auswerten(b, antwort, a.frage.thema ? KATALOG[a.frage.thema].branche_hinweis : '');
+      const ausw = await auswerten(b, antwort, a.frage.thema ? hinweisFuer(a.frage.thema) : '');
       ergebnisse.push({ ...a, antwort, ausw, dauer_ms: Date.now() - t0 });
     } catch (e) { ergebnisse.push({ ...a, fehler: String(e.message || e), dauer_ms: Date.now() - t0 }); }
     if (++fertig % 10 === 0 || fertig === auftraege.length) console.log(`  ${fertig}/${auftraege.length}`);

@@ -3,6 +3,8 @@ import { fragenset } from '../scripts/fragen.mjs';
 import { DIENSTE } from '../scripts/dienste.mjs';
 import { auswerten, bericht } from '../scripts/auswertung.mjs';
 import { seitencheck } from '../scripts/seitencheck.mjs';
+import { vorschlag, themenBereinigen } from '../scripts/vorschlag.mjs';
+import { hinweisFuer } from '../scripts/themen.mjs';
 
 const TAGE_SPEICHERUNG = 30;
 const json = (data, status = 200, extra = {}) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...extra } });
@@ -17,11 +19,12 @@ function pruefen(e) {
     beruf: text(e.beruf, 60), berufe: text(e.berufe, 60) || undefined,
     leistungen: (Array.isArray(e.leistungen) ? e.leistungen : []).map((x) => text(x, 80)).filter(Boolean).slice(0, 3),
     welcher: text(e.welcher, 20) || undefined, einen_guten: text(e.einen_guten, 30) || undefined,
+    themen: themenBereinigen(e.themen, text(e.ort, 80)),
     ebenen: Array.isArray(e.ebenen) ? e.ebenen.filter((x) => ['stadt', 'region', 'kanton', 'schweiz'].includes(x)) : undefined,
   };
-  const fehlt = ['name', 'domain', 'ort', 'beruf'].filter((k) => !b[k]);
+  const fehlt = ['name', 'ort', 'beruf'].filter((k) => !b[k]);
   if (!b.leistungen.length) fehlt.push('leistungen');
-  if (!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(b.domain)) fehlt.push('domain');
+  if (b.domain && !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(b.domain)) fehlt.push('domain');
   b.berufe ??= b.beruf;
   return { b, fehlt };
 }
@@ -38,9 +41,9 @@ async function neuerAuftrag(request, env) {
   if (heute >= Number(env.TAGESLIMIT || 5)) return json({ fehler: 'Das Tageslimit für Checks ist erreicht. Bitte morgen wieder versuchen.' }, 429, cors(env));
 
   const dienste = String(env.DIENSTE || 'openai,gemini,perplexity,google_ki').split(',').filter((d) => DIENSTE[d]);
-  const laeufe = Number(env.LAEUFE || 3);
+  const laeufe = Number(env.LAEUFE || 3), themenLaeufe = Number(env.THEMENLAEUFE || 2);
   const fragen = fragenset(b);
-  const arbeit = fragen.flatMap((frage) => dienste.flatMap((dienst) => Array.from({ length: laeufe }, (_, l) => ({ frage, dienst, lauf: l + 1 }))));
+  const arbeit = fragen.flatMap((frage) => dienste.flatMap((dienst) => Array.from({ length: frage.art === 'thema' ? themenLaeufe : laeufe }, (_, l) => ({ frage, dienst, lauf: l + 1 }))));
   const id = token();
   const jetzt = new Date();
   const bis = new Date(jetzt.getTime() + TAGE_SPEICHERUNG * 864e5).toISOString();
@@ -52,11 +55,21 @@ async function neuerAuftrag(request, env) {
   return json({ id, erwartet }, 202, cors(env));
 }
 
+async function neuerVorschlag(request, env) {
+  const codes = String(env.EINLADUNGEN || '').split(',').map((x) => x.trim()).filter(Boolean);
+  if (!codes.includes(request.headers.get('x-einladung') || '')) return json({ fehler: 'Einladungscode fehlt oder ist ungültig.' }, 401, cors(env));
+  const e = await request.json().catch(() => null);
+  const name = text(e?.name, 120), ort = text(e?.ort, 80), domain = text(e?.domain, 200).replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/^www\./, '');
+  if (!name || !ort) return json({ fehler: 'Name und Ort fehlen.' }, 400, cors(env));
+  if (domain && !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(domain)) return json({ fehler: 'Die Website-Adresse ist ungültig.' }, 400, cors(env));
+  try { return json(await vorschlag({ name, ort, domain }), 200, cors(env)); } catch (err) { return json({ fehler: 'Der Vorschlag ist fehlgeschlagen. Sie können die Angaben von Hand eintragen.', detail: String(err.message || err).slice(0, 200) }, 502, cors(env)); }
+}
+
 async function stand(id, env) {
   const a = await env.DB.prepare('SELECT id, erstellt, status, betrieb, erwartet, fertig, seitencheck, bericht, fehler FROM auftraege WHERE id = ?').bind(id).first();
   if (!a) return json({ fehler: 'Auftrag nicht gefunden (vielleicht nach 30 Tagen gelöscht).' }, 404, cors(env));
   const b = JSON.parse(a.betrieb);
-  return json({ id: a.id, status: a.status, erstellt: a.erstellt, betrieb: { name: b.name, domain: b.domain, ort: b.ort, region: b.region, kanton: b.kanton, ebenen: b.ebenen ?? ['stadt', 'region'] },
+  return json({ id: a.id, status: a.status, erstellt: a.erstellt, betrieb: { name: b.name, domain: b.domain, ort: b.ort, region: b.region, kanton: b.kanton, themen: (b.themen ?? []).map((t) => ({ id: t.id, name: t.name })), ebenen: b.ebenen ?? ['stadt', 'region'] },
     fortschritt: { fertig: a.fertig, erwartet: a.erwartet }, seitencheck: a.seitencheck ? JSON.parse(a.seitencheck) : null, bericht: a.bericht ? JSON.parse(a.bericht) : null, fehler: a.fehler }, 200, cors(env));
 }
 
@@ -81,7 +94,7 @@ async function verarbeiten(m, env) {
   const b = JSON.parse(a.betrieb);
   if (art === 'seitencheck') {
     let ergebnis;
-    try { ergebnis = await seitencheck(b); } catch (e) { ergebnis = { fehler: String(e.message || e), seiten: [], befunde: [{ text: 'Seitencheck fehlgeschlagen', marke: 'technisch' }] }; }
+    try { ergebnis = b.domain ? await seitencheck(b) : { keine_website: true, seiten: [], befunde: [{ text: 'Keine eigene Website angegeben, der Seitencheck entfällt. Die Abfragen messen trotzdem, ob der Betrieb genannt wird.', marke: 'technisch' }] }; } catch (e) { ergebnis = { fehler: String(e.message || e), seiten: [], befunde: [{ text: 'Seitencheck fehlgeschlagen', marke: 'technisch' }] }; }
     for (const s of ergebnis.seiten ?? []) delete s.text_anfang;
     await env.DB.prepare('UPDATE auftraege SET seitencheck = ? WHERE id = ?').bind(JSON.stringify(ergebnis), id).run();
   } else {
@@ -89,7 +102,7 @@ async function verarbeiten(m, env) {
     let antwort = null, ausw = null, fehler = null;
     try {
       antwort = await mitWiederholung(() => DIENSTE[dienst](frage.text));
-      ausw = await auswerten(b, antwort);
+      ausw = await auswerten(b, antwort, frage.thema ? hinweisFuer(frage.thema) : '');
       antwort = { text: antwort.text, quellen: antwort.quellen, keine_uebersicht: antwort.keine_uebersicht, kosten_usd: antwort.kosten_usd, modell: antwort.modell };
     } catch (e) { fehler = String(e.message || e).slice(0, 300); }
     await env.DB.prepare('INSERT OR REPLACE INTO laeufe (auftrag_id, nr, dienst, frage, antwort, ausw, fehler) VALUES (?,?,?,?,?,?,?)')
@@ -107,6 +120,7 @@ async function behandeln(request, env) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(env) });
     if (url.pathname === '/api/auftrag' && request.method === 'POST') return neuerAuftrag(request, env);
+    if (url.pathname === '/api/vorschlag' && request.method === 'POST') return neuerVorschlag(request, env);
     const m = url.pathname.match(/^\/api\/auftrag\/([a-f0-9]{32})$/);
     if (m && request.method === 'GET') return stand(m[1], env);
     return json({ fehler: 'Nicht gefunden' }, 404, cors(env));

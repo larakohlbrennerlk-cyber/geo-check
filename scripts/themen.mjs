@@ -58,15 +58,23 @@ export async function themenErkennen(b) {
   return { ok: true, sitemap_adressen: adressen.length, themen };
 }
 
-// Fragen für gewählte Themen. Fehlende Pflichtfelder (z. B. Stelle) ergeben keine Fragen, sondern eine Meldung.
-export function themenFragen(b, ids) {
+export const HINWEIS_ALLGEMEIN = 'Ein Betrieb gilt als gleiche Branche, wenn er zur selben Kundenfrage in der Gegend in Frage käme.';
+export const hinweisFuer = (thema) => KATALOG[thema]?.branche_hinweis ?? HINWEIS_ALLGEMEIN;
+
+// Fragen für gewählte Themen. Ein Eintrag ist entweder eine Kennung aus dem Katalog (Text) oder ein Thema mit eigenen Fragen
+// ({ id, name, fragen: [[a, b], [a, b]] }, z. B. aus dem Vorschlag). Fehlende Pflichtfelder ergeben keine Fragen, sondern eine Meldung.
+export function themenFragen(b, eintraege) {
   const fragen = [], fehlt = [];
-  for (const id of ids) {
-    const t = KATALOG[id]; if (!t) { fehlt.push(`${id}: unbekanntes Thema`); continue; }
+  for (const e of eintraege) {
     const v = { ort: b.ort, firma: b.name, berufe: b.berufe, ...(b.themen_angaben ?? {}) };
-    const offen = t.felder.filter((f) => !v[f]);
-    if (offen.length) { fehlt.push(`${id}: Angabe fehlt (${offen.join(', ')})`); continue; }
-    t.fragen.forEach((formen, i) => formen.forEach((x, f) => fragen.push({ id: `t-${id}${i + 1}${'ab'[f]}`, art: 'thema', thema: id, ebene: 'stadt', leistung: null, text: fuelle(x, v) })));
+    let id, formen;
+    if (typeof e === 'string') {
+      const t = KATALOG[e]; if (!t) { fehlt.push(`${e}: unbekanntes Thema`); continue; }
+      const offen = t.felder.filter((f) => !v[f]);
+      if (offen.length) { fehlt.push(`${e}: Angabe fehlt (${offen.join(', ')})`); continue; }
+      id = e; formen = t.fragen;
+    } else { id = e.id; formen = e.fragen; }
+    formen.forEach((paar, i) => paar.forEach((x, f) => fragen.push({ id: `t-${id}${i + 1}${'ab'[f]}`, art: 'thema', thema: id, ebene: 'stadt', leistung: null, text: fuelle(x, v) })));
   }
   return { fragen, fehlt };
 }
