@@ -1,0 +1,16 @@
+---
+interface Props { title: string; description?: string }
+const { title, description = 'GEO-Check für KMU: Prüfen, ob KI-Antworten Ihr Unternehmen nennen, und Inhalte dafür verbessern.' } = Astro.props;
+---
+<!doctype html>
+<html lang="de-CH">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <title>{title}</title>
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>
