@@ -22,5 +22,7 @@
       "Wo bekomme ich in {ort} kurzfristig einen Platz in der {leistung}?",
       "Welche {leistung} in {ort} hat derzeit freie Plätze?"
     ]
-  }
+  },
+  "region": "Birseck",
+  "kanton": "Basel-Landschaft"
 }

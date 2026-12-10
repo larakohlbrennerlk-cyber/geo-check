@@ -83,8 +83,20 @@ export async function seitencheck(b) {
     robots_txt: robots.ok ? robotsGesperrt(robots.text) : 'keine robots.txt (alles erlaubt)',
     sitemap: sitemapInfo,
     seiten,
+    ortsbezug: ortsbezug(seiten, b),
     befunde: befunde(seiten, robots, b),
   };
+}
+
+// Ortsbezug auf allen Ebenen: Stadt, Region, Kanton, Schweiz in Titel, Überschrift oder Seitenanfang der Startseite.
+export function ortsbezug(seiten, betrieb = {}) {
+  const s0 = seiten[0];
+  if (!s0) return [];
+  const stadt = String(betrieb.ort || '').replace(/\s+(AG|AI|AR|BE|BL|BS|FR|GE|GL|GR|JU|LU|NE|NW|OW|SG|SH|SO|SZ|TG|TI|UR|VD|VS|ZG|ZH)$/, '').trim();
+  const ebenen = [['Stadt', stadt, stadt && new RegExp(`\\b${stadt}`, 'i')], ['Region', betrieb.region, betrieb.region && new RegExp(betrieb.region, 'i')], ['Kanton', betrieb.kanton, betrieb.kanton && new RegExp(betrieb.kanton, 'i')], ['Schweiz', 'Schweiz', /schweiz|schweizweit/i]].filter((e) => e[1]);
+  const stelle = [s0.titel, s0.h1, s0.text_anfang].join(' ');
+  const gesamt = seiten.map((x) => `${x.titel} ${x.h1} ${x.text_anfang}`).join(' ');
+  return ebenen.map(([name, wert, re]) => ({ name, wert, startseite: re.test(stelle), irgendwo: re.test(gesamt) }));
 }
 
 // Befunde nach der Tabelle im Konzept, jeweils mit Belegmarke.
@@ -93,13 +105,14 @@ function befunde(seiten, robots, betrieb = {}) {
   const s0 = seiten[0];
   if (!s0) return [{ text: 'Startseite nicht abrufbar', marke: 'technisch' }];
   if (seiten.every((s) => s.html_fast_leer)) b.push({ text: 'Inhalt fehlt im HTML (Seite wird vermutlich erst im Browser aufgebaut, KI-Crawler sehen kaum Text)', marke: 'technische Voraussetzung' });
-  const ortsname = String(betrieb.ort || '').replace(/\s+(AG|AI|AR|BE|BL|BS|FR|GE|GL|GR|JU|LU|NE|NW|OW|SG|SH|SO|SZ|TG|TI|UR|VD|VS|ZG|ZH)$/, '').trim();
-  if (ortsname) {
-    const imOrt = (x) => x && x.toLowerCase().includes(ortsname.toLowerCase());
-    const orte = [s0.titel, s0.h1, s0.text_anfang];
-    const wo = ['Seitentitel', 'Überschrift', 'Seitenanfang'].filter((_, i) => imOrt(orte[i]));
-    if (!wo.length) b.push({ text: `Der Ort «${ortsname}» steht weder im Seitentitel noch in der Überschrift noch am Anfang der Startseite («${(s0.titel || '').slice(0, 70)}»)`, marke: 'bedingt (Chen und Koudas 2026: Titel und Absätze, die zu den Fragen passen, werden häufiger zitiert)' });
+  const hat = ortsbezug(seiten, betrieb);
+  for (const h of hat) {
+    if (h.startseite) continue;
+    const zusatz = h.irgendwo ? ' (auf einer der anderen geprüften Seiten schon)' : '';
+    if (h.name === 'Schweiz') continue; // nur Hinweis, wenn Stadt, Region und Kanton fehlen
+    b.push({ text: `${h.name} «${h.wert}» steht weder im Seitentitel noch in der Überschrift noch am Anfang der Startseite${zusatz}`, marke: 'bedingt (Chen und Koudas 2026: Titel und Absätze, die zu den Fragen passen, werden häufiger zitiert)' });
   }
+  if (!betrieb.region || !betrieb.kanton) b.push({ text: `Angabe zu ${[!betrieb.region && 'Region', !betrieb.kanton && 'Kanton'].filter(Boolean).join(' und ')} fehlt, die Ebene wird nicht geprüft und nicht gemessen`, marke: 'technisch' });
   if (!seiten.some((s) => s.preise)) b.push({ text: 'Keine Preise oder Preisrahmen auf den geprüften Seiten', marke: 'belegt im Laborversuch (Vishwakarma 2026)' });
   if (!seiten.some((s) => s.datum_sichtbar)) b.push({ text: 'Kein Datum der letzten Aktualisierung sichtbar', marke: 'belegt im Laborversuch (Vishwakarma 2026)' });
   if (!seiten.some((s) => s.schema_typen.some((t) => /LocalBusiness|HairSalon|Store|Restaurant|Organization|Physician|Dentist|BeautySalon/i.test(t)))) b.push({ text: 'Keine strukturierten Daten (LocalBusiness oder passender Untertyp)', marke: 'Konvention, nicht belegt' });

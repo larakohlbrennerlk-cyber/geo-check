@@ -72,13 +72,14 @@ export function bericht(b, laeufe) {
   // laeufe: [{dienst, frage, antwort, ausw}]
   const proDienst = {};
   for (const l of laeufe) {
-    const p = (proDienst[l.dienst] ??= { laeufe: 0, genannt: 0, unsicher: 0, fehler: 0, ohne_uebersicht: 0, nach_frage: {}, konkurrenz: {}, quellen: {} });
+    const p = (proDienst[l.dienst] ??= { laeufe: 0, genannt: 0, unsicher: 0, fehler: 0, ohne_uebersicht: 0, nach_frage: {}, nach_ebene: {}, konkurrenz: {}, quellen: {} });
     if (l.fehler) { p.fehler++; continue; }
     if (l.antwort.keine_uebersicht) { p.ohne_uebersicht++; continue; }
     p.laeufe++;
     if (l.ausw.genannt) p.genannt++;
     if (l.ausw.status === 'unsicher') p.unsicher++;
     const f = (p.nach_frage[l.frage.id] ??= { laeufe: 0, genannt: 0 }); f.laeufe++; if (l.ausw.genannt) f.genannt++;
+    const eb = (p.nach_ebene[l.frage.art === 'direkt' ? 'direkt' : l.frage.ebene ?? 'stadt'] ??= { laeufe: 0, genannt: 0 }); eb.laeufe++; if (l.ausw.genannt) eb.genannt++;
     for (const x of l.ausw.firmen) if (!x.ist_ziel && x.gleiche_branche !== false) { const nm = karte.get(x.name) ?? x.name; p.konkurrenz[nm] = (p.konkurrenz[nm] || 0) + 1; }
     for (const q of l.antwort.quellen) { const h = q.domain || host(q.url); if (h) p.quellen[h] = (p.quellen[h] || 0) + 1; }
   }

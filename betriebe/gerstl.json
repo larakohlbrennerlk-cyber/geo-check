@@ -26,5 +26,7 @@
       "Welcher {beruf} in {ort} liefert {leistung} schnell nach Hause?",
       "Wo kann ich in {ort} {leistung} mit persönlicher Beratung kaufen?"
     ]
-  }
+  },
+  "region": "Limmattal",
+  "kanton": "Aargau"
 }
