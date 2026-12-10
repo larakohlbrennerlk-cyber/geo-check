@@ -54,14 +54,25 @@ export async function seitencheck(b) {
   const ursprung = new URL(basis).origin;
   const [startseite, robots, sitemap] = await Promise.all([hole(basis), hole(`${ursprung}/robots.txt`), hole(`${ursprung}/sitemap.xml`)]);
   const urls = new Set([startseite.url]);
-  for (const m of sitemap.text.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)) { if (urls.size >= 5) break; if (!/\.(xml|jpg|png|pdf)$/i.test(m[1])) urls.add(m[1]); }
+  const locs = (xml) => [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)].map((m) => m[1]);
+  let eintraege = locs(sitemap.text);
+  let sitemapInfo = sitemap.ok ? `${eintraege.length} Einträge` : 'keine sitemap.xml';
+  if (sitemap.ok && /<sitemapindex/i.test(sitemap.text)) {
+    // Sitemap-Index: Unter-Sitemaps laden, "pages" vor "categories" vor dem Rest, reihum je eine Adresse.
+    const rang = (u) => (/page/i.test(u) ? 0 : /categor/i.test(u) ? 1 : 2);
+    const kinder = (await Promise.all(eintraege.sort((a, b) => rang(a) - rang(b)).slice(0, 5).map(hole))).filter((k) => k.ok).map((k) => locs(k.text));
+    sitemapInfo = `Index mit ${kinder.length} Unter-Sitemaps, ${kinder.reduce((n, k) => n + k.length, 0)} Einträge`;
+    eintraege = [];
+    for (let i = 0; eintraege.length < 10 && kinder.some((k) => k.length > i); i++) for (const k of kinder) if (k[i]) eintraege.push(k[i]);
+  }
+  for (const u of eintraege) { if (urls.size >= 5) break; if (!/\.(xml|jpg|png|pdf)$/i.test(u)) urls.add(u); }
   const seiten = [];
   for (const u of urls) { const r = u === startseite.url ? startseite : await hole(u); if (r.ok) seiten.push(seite(r.text, u)); }
   for (const s of seiten) s.enthaelt_ort_und_name = null;
   return {
     startseite_erreichbar: startseite.ok, startseite_status: startseite.status, fehler: startseite.fehler,
     robots_txt: robots.ok ? robotsGesperrt(robots.text) : 'keine robots.txt (alles erlaubt)',
-    sitemap: sitemap.ok ? `${[...sitemap.text.matchAll(/<loc>/g)].length} Einträge` : 'keine sitemap.xml',
+    sitemap: sitemapInfo,
     seiten,
     befunde: befunde(seiten, robots),
   };

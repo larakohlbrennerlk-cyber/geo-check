@@ -56,7 +56,19 @@ export async function auswerten(b, antwort) {
   return { genannt: ziel || abgleich.imText, status, abgleich, firmen };
 }
 
+// Namen zusammenführen: gleiche normalisierte Form oder einer beginnt mit dem anderen (Rechtsform, Zusatz wie "– Atelier du vin").
+function kanonisch(namen) {
+  const n = [...new Set(namen)].map((x) => ({ x, k: norm(x) })).sort((a, b) => a.k.length - b.k.length);
+  const karte = new Map(); const wurzeln = [];
+  for (const { x, k } of n) {
+    const w = wurzeln.find((r) => k === r.k || (r.k.length >= 5 && k.startsWith(r.k + ' ')));
+    if (w) karte.set(x, w.x); else { wurzeln.push({ x, k }); karte.set(x, x); }
+  }
+  return karte;
+}
+
 export function bericht(b, laeufe) {
+  const karte = kanonisch(laeufe.flatMap((l) => (l.ausw?.firmen ?? []).map((f) => f.name)));
   // laeufe: [{dienst, frage, antwort, ausw}]
   const proDienst = {};
   for (const l of laeufe) {
@@ -67,7 +79,7 @@ export function bericht(b, laeufe) {
     if (l.ausw.genannt) p.genannt++;
     if (l.ausw.status === 'unsicher') p.unsicher++;
     const f = (p.nach_frage[l.frage.id] ??= { laeufe: 0, genannt: 0 }); f.laeufe++; if (l.ausw.genannt) f.genannt++;
-    for (const x of l.ausw.firmen) if (!x.ist_ziel) p.konkurrenz[x.name] = (p.konkurrenz[x.name] || 0) + 1;
+    for (const x of l.ausw.firmen) if (!x.ist_ziel) { const nm = karte.get(x.name) ?? x.name; p.konkurrenz[nm] = (p.konkurrenz[nm] || 0) + 1; }
     for (const q of l.antwort.quellen) { const h = q.domain || host(q.url); if (h) p.quellen[h] = (p.quellen[h] || 0) + 1; }
   }
   for (const p of Object.values(proDienst)) {

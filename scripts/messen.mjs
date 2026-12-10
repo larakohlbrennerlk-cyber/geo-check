@@ -49,17 +49,19 @@ const seite = await seitenTask;
 
 const kosten = {};
 for (const e of ergebnisse) if (e.antwort?.kosten_usd != null) kosten[e.dienst] = (kosten[e.dienst] || 0) + e.antwort.kosten_usd;
+const tokens = {};
+for (const e of ergebnisse) { const t = e.antwort?.tokens; if (!t) continue; const x = (tokens[e.dienst] ??= { eingabe: 0, ausgabe: 0 }); x.eingabe += t.input_tokens ?? t.promptTokenCount ?? 0; x.ausgabe += t.output_tokens ?? t.candidatesTokenCount ?? 0; }
 const ohneKosten = [...new Set(ergebnisse.filter((e) => e.antwort && e.antwort.kosten_usd == null).map((e) => e.dienst))];
 const ausgabe = {
   betrieb: b, erstellt: new Date().toISOString(), dauer_s: Math.round((Date.now() - start) / 1000),
   einstellungen: { laeufe, dienste, modelle: MODELLE, extraktion: extraktor().name },
   kennzahlen: bericht(b, ergebnisse),
-  kosten_usd_bekannt: kosten, kosten_unbekannt_fuer: ohneKosten,
+  kosten_usd_bekannt: kosten, kosten_unbekannt_fuer: ohneKosten, tokens_je_dienst: tokens,
   seitencheck: seite, laeufe: ergebnisse,
 };
 await mkdir('messungen', { recursive: true });
 const pfad = `messungen/${b.slug}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.json`;
 await writeFile(pfad, JSON.stringify(ausgabe, null, 2));
-console.log(JSON.stringify({ kennzahlen: ausgabe.kennzahlen, kosten_usd_bekannt: kosten, kosten_unbekannt_fuer: ohneKosten, dauer_s: ausgabe.dauer_s, fehler: ergebnisse.filter((e) => e.fehler).length }, null, 2));
+console.log(JSON.stringify({ kennzahlen: ausgabe.kennzahlen, kosten_usd_bekannt: kosten, kosten_unbekannt_fuer: ohneKosten, tokens_je_dienst: tokens, dauer_s: ausgabe.dauer_s, fehler: ergebnisse.filter((e) => e.fehler).length }, null, 2));
 console.log('Befunde Seitencheck:', JSON.stringify(seite?.befunde ?? seite, null, 2));
 console.log('→', pfad);
