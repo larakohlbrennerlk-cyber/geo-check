@@ -8,8 +8,19 @@
   "berufe": "Alterszentren",
   "welcher": "Welches",
   "einen_guten": "ein gutes",
-  "leistungen": ["Langzeitpflege", "Tagesbetreuung", "Demenzbetreuung"],
+  "leistungen": [
+    "Langzeitpflege",
+    "Tagesstätte für Senioren",
+    "Demenzbetreuung"
+  ],
   "vorlagen_ersatz": {
-    "5": ["Wo bekomme ich in {ort} kurzfristig einen Platz für {leistung}?", "{welcher} {beruf} in {ort} hat für {leistung} derzeit freie Plätze?"]
+    "2": [
+      "Mit welchen Kosten muss ich für die {leistung} in {ort} rechnen?",
+      "Wie hoch sind die Kosten für die {leistung} in {ort}?"
+    ],
+    "5": [
+      "Wo bekomme ich in {ort} kurzfristig einen Platz in der {leistung}?",
+      "Welche {leistung} in {ort} hat derzeit freie Plätze?"
+    ]
   }
 }

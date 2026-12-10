@@ -2,8 +2,8 @@
 const PROMPT = (b, text) => `Du liest die Antwort einer KI-Suche auf eine Kundenfrage. Gesucht ist, welche Betriebe darin genannt werden.
 Zielbetrieb: "${b.name}" (Website ${b.domain}, ${b.ort}).
 Gib NUR JSON zurück, ohne Text davor oder danach, in dieser Form:
-{"firmen":[{"name":"...","domain":"... oder null","ist_ziel":true|false,"angaben":["wörtlich genannte Angaben wie Adresse, Preis, Öffnungszeiten, Leistung"]}]}
-Nur konkrete Betriebe aufnehmen (keine Marken, Verzeichnisse oder allgemeinen Ratschläge). "ist_ziel" nur true, wenn es derselbe Betrieb wie der Zielbetrieb ist.
+{"firmen":[{"name":"...","domain":"... oder null","ist_ziel":true|false,"gleiche_branche":true|false,"angaben":["wörtlich genannte Angaben wie Adresse, Preis, Öffnungszeiten, Leistung"]}]}
+Nur konkrete Betriebe aufnehmen (keine Marken, Verzeichnisse oder allgemeinen Ratschläge). "gleiche_branche" ist true, wenn der Betrieb dieselbe Art von Angebot macht wie der Zielbetrieb und für dieselbe Kundenfrage in Frage käme (z. B. Alterszentrum neben Alterszentrum, nicht Kinderbetreuung neben Alterszentrum). "ist_ziel" nur true, wenn es derselbe Betrieb wie der Zielbetrieb ist.
 Antwort der KI:
 """
 ${text.slice(0, 6000)}
@@ -79,7 +79,7 @@ export function bericht(b, laeufe) {
     if (l.ausw.genannt) p.genannt++;
     if (l.ausw.status === 'unsicher') p.unsicher++;
     const f = (p.nach_frage[l.frage.id] ??= { laeufe: 0, genannt: 0 }); f.laeufe++; if (l.ausw.genannt) f.genannt++;
-    for (const x of l.ausw.firmen) if (!x.ist_ziel) { const nm = karte.get(x.name) ?? x.name; p.konkurrenz[nm] = (p.konkurrenz[nm] || 0) + 1; }
+    for (const x of l.ausw.firmen) if (!x.ist_ziel && x.gleiche_branche !== false) { const nm = karte.get(x.name) ?? x.name; p.konkurrenz[nm] = (p.konkurrenz[nm] || 0) + 1; }
     for (const q of l.antwort.quellen) { const h = q.domain || host(q.url); if (h) p.quellen[h] = (p.quellen[h] || 0) + 1; }
   }
   for (const p of Object.values(proDienst)) {
