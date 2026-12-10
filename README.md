@@ -13,7 +13,6 @@ Website für KMU: Test der Sichtbarkeit in KI-Antworten (GEO) und Optimierung de
 npm install
 npm run dev      # lokal
 npm run build    # nach dist/
-npm run deploy   # Build und Upload nach Cloudflare Pages (CLOUDFLARE_API_TOKEN und CLOUDFLARE_ACCOUNT_ID als Umgebungsvariablen)
 ```
 
-Keine Tokens im Repo.
+Deployment: Cloudflare baut bei jedem Push selbst (Git-Verbindung, Build `npm run build`, Ausgabe `dist`). Keine Tokens im Repo.
