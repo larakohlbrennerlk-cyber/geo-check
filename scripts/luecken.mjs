@@ -95,8 +95,8 @@ const md = [`# Quellen-Lücken ${b.name}`, '', `Grundlage: ${gesamt} Läufe, ${d
   '| Domain | Art | Läufe | Dienste | Betrieb auf zitierten Seiten | Eigener Eintrag (Suche site:) |', '|---|---|---|---|---|---|',
   ...zeilen.slice(0, top + 6).map((z) => `| ${z.domain} | ${z.art} | ${z.laeufe} | ${z.dienste.join(', ')} | ${z.art === 'Dritt' ? (z.betrieb_dort ?? 'nicht geprüft') : '–'} | ${z.art === 'Dritt' ? eintragText(z) : '–'} |`), '',
   `Suchabfragen: ${abfragen} (rund ${(abfragen * 0.025).toFixed(2)} USD).`, '',
-  'Mögliche Lücken (Drittseiten, die die KI zitiert, ohne dass die Suche einen Eintrag des Betriebs findet). Beleg für eine Wirkung: Hinweis, nicht kausal belegt (Chen 2025, Kumar 2026):',
-  ...dritt.filter((z) => z.betrieb_dort !== 'genannt' && z.eintrag?.status === 'kein Treffer').map((z) => `- ${z.domain}: ${z.laeufe} Läufe, ${z.dienste.join('/')}. Kein Eintrag gefunden, Eintrag oder Erwähnung anlegen lassen.`),
+  'Kein Treffer der Suche (kann falsch sein: bei local.ch fand die Suche keinen Eintrag, obwohl Lara ihn am 10.12.2026 bestätigt hat; jeden Fall von Hand prüfen). Beleg für eine Wirkung: Hinweis, nicht kausal belegt (Chen 2025, Kumar 2026):',
+  ...dritt.filter((z) => z.betrieb_dort !== 'genannt' && z.eintrag?.status === 'kein Treffer').map((z) => `- ${z.domain}: ${z.laeufe} Läufe, ${z.dienste.join('/')}. Suche fand keinen Eintrag, von Hand prüfen.`),
   '', 'Eintrag vorhanden, auf Vollständigkeit prüfen (Adresse, Öffnungszeiten, Leistungen, Preise):',
   ...dritt.filter((z) => z.betrieb_dort === 'genannt' || z.eintrag?.status === 'Eintrag gefunden').map((z) => `- ${z.domain}: ${z.betrieb_dort === 'genannt' ? 'auf der zitierten Seite genannt' : z.eintrag.url}`),
   '', 'Nicht prüfbar oder Suche ohne Ergebnis: ' + (dritt.filter((z) => z.betrieb_dort !== 'genannt' && z.eintrag && !['kein Treffer', 'Eintrag gefunden'].includes(z.eintrag.status)).map((z) => `${z.domain} (${z.eintrag.status})`).join(', ') || 'keine')].join('\n');
