@@ -1,0 +1,14 @@
+{
+  "name": "geo-check-api",
+  "main": "index.mjs",
+  "compatibility_date": "2026-06-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "d1_databases": [{ "binding": "DB", "database_name": "geo-check", "database_id": "46702025-3bf4-43a9-af62-c217a871af02" }],
+  "queues": {
+    "producers": [{ "binding": "QUEUE", "queue": "geo-check-auftraege" }],
+    "consumers": [{ "queue": "geo-check-auftraege", "max_batch_size": 2, "max_batch_timeout": 2, "max_concurrency": 6, "max_retries": 2 }]
+  },
+  "triggers": { "crons": ["17 3 * * *"] },
+  "vars": { "ERLAUBTER_URSPRUNG": "https://geo-check-avk.pages.dev", "TAGESLIMIT": "5", "DIENSTE": "openai,gemini,perplexity,google_ki", "LAEUFE": "3" }
+}

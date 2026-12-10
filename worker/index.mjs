@@ -1,0 +1,122 @@
+// Worker: nimmt Aufträge an, legt jede Abfrage in eine Queue, wertet sie aus und baut den Bericht in D1.
+import { fragenset } from '../scripts/fragen.mjs';
+import { DIENSTE } from '../scripts/dienste.mjs';
+import { auswerten, bericht } from '../scripts/auswertung.mjs';
+import { seitencheck } from '../scripts/seitencheck.mjs';
+
+const TAGE_SPEICHERUNG = 30;
+const json = (data, status = 200, extra = {}) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...extra } });
+const cors = (env) => ({ 'access-control-allow-origin': env.ERLAUBTER_URSPRUNG || '*', 'access-control-allow-headers': 'content-type, x-einladung', 'access-control-allow-methods': 'GET, POST, OPTIONS' });
+const token = () => [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, '0')).join('');
+const text = (s, n) => String(s ?? '').trim().slice(0, n);
+
+function pruefen(e) {
+  const b = {
+    name: text(e.name, 120), domain: text(e.domain, 200).replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/^www\./, ''),
+    ort: text(e.ort, 80), region: text(e.region, 80) || undefined, kanton: text(e.kanton, 60) || undefined,
+    beruf: text(e.beruf, 60), berufe: text(e.berufe, 60) || undefined,
+    leistungen: (Array.isArray(e.leistungen) ? e.leistungen : []).map((x) => text(x, 80)).filter(Boolean).slice(0, 3),
+    welcher: text(e.welcher, 20) || undefined, einen_guten: text(e.einen_guten, 30) || undefined,
+    ebenen: Array.isArray(e.ebenen) ? e.ebenen.filter((x) => ['stadt', 'region', 'kanton', 'schweiz'].includes(x)) : undefined,
+  };
+  const fehlt = ['name', 'domain', 'ort', 'beruf'].filter((k) => !b[k]);
+  if (!b.leistungen.length) fehlt.push('leistungen');
+  if (!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(b.domain)) fehlt.push('domain');
+  b.berufe ??= b.beruf;
+  return { b, fehlt };
+}
+
+async function neuerAuftrag(request, env) {
+  const codes = String(env.EINLADUNGEN || '').split(',').map((x) => x.trim()).filter(Boolean);
+  const code = request.headers.get('x-einladung') || '';
+  if (!codes.length || !codes.includes(code)) return json({ fehler: 'Einladungscode fehlt oder ist ungültig.' }, 401, cors(env));
+  const e = await request.json().catch(() => null);
+  if (!e) return json({ fehler: 'Ungültige Eingabe.' }, 400, cors(env));
+  const { b, fehlt } = pruefen(e);
+  if (fehlt.length) return json({ fehler: `Angaben fehlen oder sind ungültig: ${fehlt.join(', ')}` }, 400, cors(env));
+  const heute = (await env.DB.prepare("SELECT COUNT(*) AS n FROM auftraege WHERE erstellt >= date('now')").first()).n;
+  if (heute >= Number(env.TAGESLIMIT || 5)) return json({ fehler: 'Das Tageslimit für Checks ist erreicht. Bitte morgen wieder versuchen.' }, 429, cors(env));
+
+  const dienste = String(env.DIENSTE || 'openai,gemini,perplexity,google_ki').split(',').filter((d) => DIENSTE[d]);
+  const laeufe = Number(env.LAEUFE || 3);
+  const fragen = fragenset(b);
+  const arbeit = fragen.flatMap((frage) => dienste.flatMap((dienst) => Array.from({ length: laeufe }, (_, l) => ({ frage, dienst, lauf: l + 1 }))));
+  const id = token();
+  const jetzt = new Date();
+  const bis = new Date(jetzt.getTime() + TAGE_SPEICHERUNG * 864e5).toISOString();
+  const erwartet = arbeit.length + 1; // plus Seitencheck
+  await env.DB.prepare('INSERT INTO auftraege (id, erstellt, loeschen_nach, status, betrieb, email, erwartet) VALUES (?,?,?,?,?,?,?)')
+    .bind(id, jetzt.toISOString(), bis, 'laeuft', JSON.stringify(b), text(e.email, 200) || null, erwartet).run();
+  const nachrichten = [{ body: { id, art: 'seitencheck' } }, ...arbeit.map((a, i) => ({ body: { id, art: 'abfrage', nr: i + 1, ...a } }))];
+  for (let i = 0; i < nachrichten.length; i += 100) await env.QUEUE.sendBatch(nachrichten.slice(i, i + 100));
+  return json({ id, erwartet }, 202, cors(env));
+}
+
+async function stand(id, env) {
+  const a = await env.DB.prepare('SELECT id, erstellt, status, betrieb, erwartet, fertig, seitencheck, bericht, fehler FROM auftraege WHERE id = ?').bind(id).first();
+  if (!a) return json({ fehler: 'Auftrag nicht gefunden (vielleicht nach 30 Tagen gelöscht).' }, 404, cors(env));
+  const b = JSON.parse(a.betrieb);
+  return json({ id: a.id, status: a.status, erstellt: a.erstellt, betrieb: { name: b.name, domain: b.domain, ort: b.ort, region: b.region, kanton: b.kanton, ebenen: b.ebenen ?? ['stadt', 'region'] },
+    fortschritt: { fertig: a.fertig, erwartet: a.erwartet }, seitencheck: a.seitencheck ? JSON.parse(a.seitencheck) : null, bericht: a.bericht ? JSON.parse(a.bericht) : null, fehler: a.fehler }, 200, cors(env));
+}
+
+async function mitWiederholung(fn, n = 2) {
+  for (let i = 0; ; i++) { try { return await fn(); } catch (e) { if (i >= n) throw e; await new Promise((r) => setTimeout(r, 1500 * (i + 1))); } }
+}
+
+async function fertigPruefen(id, env) {
+  const a = await env.DB.prepare('SELECT fertig, erwartet, status, betrieb FROM auftraege WHERE id = ?').bind(id).first();
+  if (!a || a.status !== 'laeuft' || a.fertig < a.erwartet) return;
+  const b = JSON.parse(a.betrieb);
+  const { results } = await env.DB.prepare('SELECT dienst, frage, antwort, ausw, fehler FROM laeufe WHERE auftrag_id = ?').bind(id).all();
+  const laeufe = results.map((r) => ({ dienst: r.dienst, frage: JSON.parse(r.frage), antwort: r.antwort ? JSON.parse(r.antwort) : null, ausw: r.ausw ? JSON.parse(r.ausw) : null, fehler: r.fehler }));
+  const fertigerBericht = { kennzahlen: bericht(b, laeufe), fehler_laeufe: laeufe.filter((l) => l.fehler).length, kosten_usd_bekannt: laeufe.reduce((s, l) => s + (l.antwort?.kosten_usd ?? 0), 0) };
+  await env.DB.prepare("UPDATE auftraege SET status = 'fertig', bericht = ? WHERE id = ? AND status = 'laeuft'").bind(JSON.stringify(fertigerBericht), id).run();
+}
+
+async function verarbeiten(m, env) {
+  const { id, art } = m;
+  const a = await env.DB.prepare('SELECT betrieb FROM auftraege WHERE id = ?').bind(id).first();
+  if (!a) return; // gelöscht
+  const b = JSON.parse(a.betrieb);
+  if (art === 'seitencheck') {
+    let ergebnis;
+    try { ergebnis = await seitencheck(b); } catch (e) { ergebnis = { fehler: String(e.message || e), seiten: [], befunde: [{ text: 'Seitencheck fehlgeschlagen', marke: 'technisch' }] }; }
+    for (const s of ergebnis.seiten ?? []) delete s.text_anfang;
+    await env.DB.prepare('UPDATE auftraege SET seitencheck = ? WHERE id = ?').bind(JSON.stringify(ergebnis), id).run();
+  } else {
+    const { frage, dienst, lauf, nr } = m;
+    let antwort = null, ausw = null, fehler = null;
+    try {
+      antwort = await mitWiederholung(() => DIENSTE[dienst](frage.text));
+      ausw = await auswerten(b, antwort);
+      antwort = { text: antwort.text, quellen: antwort.quellen, keine_uebersicht: antwort.keine_uebersicht, kosten_usd: antwort.kosten_usd, modell: antwort.modell };
+    } catch (e) { fehler = String(e.message || e).slice(0, 300); }
+    await env.DB.prepare('INSERT OR REPLACE INTO laeufe (auftrag_id, nr, dienst, frage, antwort, ausw, fehler) VALUES (?,?,?,?,?,?,?)')
+      .bind(id, nr, dienst, JSON.stringify({ ...frage, lauf }), antwort && JSON.stringify(antwort), ausw && JSON.stringify(ausw), fehler).run();
+  }
+  // Fortschritt aus den gespeicherten Zeilen ableiten, damit eine wiederholte Nachricht nicht doppelt zählt.
+  await env.DB.prepare('UPDATE auftraege SET fertig = (SELECT COUNT(*) FROM laeufe WHERE auftrag_id = ?1) + (CASE WHEN seitencheck IS NOT NULL THEN 1 ELSE 0 END) WHERE id = ?1').bind(id).run();
+  await fertigPruefen(id, env);
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(env) });
+    if (url.pathname === '/api/auftrag' && request.method === 'POST') return neuerAuftrag(request, env);
+    const m = url.pathname.match(/^\/api\/auftrag\/([a-f0-9]{32})$/);
+    if (m && request.method === 'GET') return stand(m[1], env);
+    return json({ fehler: 'Nicht gefunden' }, 404, cors(env));
+  },
+  async queue(batch, env) {
+    await Promise.all(batch.messages.map(async (msg) => {
+      try { await verarbeiten(msg.body, env); msg.ack(); } catch (e) { console.error('Verarbeitung fehlgeschlagen', String(e.message || e)); msg.retry({ delaySeconds: 10 }); }
+    }));
+  },
+  async scheduled(_e, env) {
+    const jetzt = new Date().toISOString();
+    await env.DB.prepare('DELETE FROM laeufe WHERE auftrag_id IN (SELECT id FROM auftraege WHERE loeschen_nach < ?)').bind(jetzt).run();
+    await env.DB.prepare('DELETE FROM auftraege WHERE loeschen_nach < ?').bind(jetzt).run();
+  },
+};
