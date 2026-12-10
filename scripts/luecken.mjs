@@ -70,12 +70,35 @@ await Promise.all(dritt.map(async (z) => {
   z.betrieb_dort = treffer.includes('genannt') ? 'genannt' : treffer.every((t) => t === 'nicht prüfbar') ? 'nicht prüfbar' : 'nicht genannt';
 }));
 
+
+// Gezielte Prüfung: hat der Betrieb im Verzeichnis einen eigenen Eintrag? Websuche "site:<domain> "<Name>"" über SerpApi (0.025 USD je Abfrage).
+async function eintragSuche(domain) {
+  const key = process.env.SERPAPI_API_KEY; if (!key) return { status: 'nicht geprüft (kein SERPAPI_API_KEY)' };
+  try {
+    const q = `site:${domain} "${b.name}"`;
+    const r = await fetch(`https://serpapi.com/search.json?${new URLSearchParams({ engine: 'google', q, google_domain: 'google.ch', gl: 'ch', hl: 'de', api_key: key })}`, { signal: AbortSignal.timeout(60000) });
+    if (!r.ok) return { status: `Suche fehlgeschlagen (${r.status})` };
+    const j = await r.json();
+    // Nur Treffer auf der gesuchten Domain zählen (Google beachtet site: nicht immer).
+    const aufDomain = (o) => { const h = host(o.link ?? ''); return h === domain || h.endsWith('.' + domain); };
+    const treffer = (j.organic_results ?? []).filter(aufDomain).find((o) => norm(`${o.title} ${o.snippet ?? ''}`).includes(norm(b.name)) || (o.link ?? '').includes(eigene));
+    return treffer ? { status: 'Eintrag gefunden', url: treffer.link, titel: treffer.title } : { status: 'kein Treffer' };
+  } catch (e) { return { status: `Suche fehlgeschlagen (${e.message})` }; }
+}
+const ohneSuche = args.includes('--ohne-suche');
+let abfragen = 0;
+if (!ohneSuche) await Promise.all(dritt.filter((z) => z.betrieb_dort !== 'genannt').map(async (z) => { z.eintrag = await eintragSuche(z.domain); abfragen++; }));
+
 const gesamt = d.laeufe.length;
+const eintragText = (z) => (z.eintrag ? (z.eintrag.status === 'Eintrag gefunden' ? `Eintrag gefunden: ${z.eintrag.url}` : z.eintrag.status) : '–');
 const md = [`# Quellen-Lücken ${b.name}`, '', `Grundlage: ${gesamt} Läufe, ${dom.size} zitierte Domains (ohne google.com). Eine Zeile je Domain, sortiert nach Läufen, in denen sie zitiert wurde.`, '',
-  '| Domain | Art | Läufe | Dienste | Betrieb auf den zitierten Seiten |', '|---|---|---|---|---|',
-  ...zeilen.slice(0, top + 6).map((z) => `| ${z.domain} | ${z.art} | ${z.laeufe} | ${z.dienste.join(', ')} | ${z.art === 'Dritt' ? (z.betrieb_dort ?? 'nicht geprüft') : '–'} |`), '',
-  'Zitierte Drittseiten, die den Betrieb nicht nennen. Bei Verzeichnissen ist die zitierte Seite meist der Eintrag eines anderen Betriebs; ob der Betrieb im Verzeichnis einen eigenen Eintrag hat, zeigt erst eine Suche dort:',
-  ...dritt.filter((z) => z.betrieb_dort === 'nicht genannt').map((z) => `- ${z.domain}: ${z.laeufe} Läufe, ${z.dienste.join('/')}. Eintrag oder Erwähnung von Hand prüfen. Beleg: Hinweis, nicht kausal belegt (Chen 2025, Kumar 2026).`),
-  '', 'Nicht prüfbar (Seite lädt ohne Browser kaum Text): ' + (dritt.filter((z) => z.betrieb_dort === 'nicht prüfbar').map((z) => z.domain).join(', ') || 'keine')].join('\n');
+  '| Domain | Art | Läufe | Dienste | Betrieb auf zitierten Seiten | Eigener Eintrag (Suche site:) |', '|---|---|---|---|---|---|',
+  ...zeilen.slice(0, top + 6).map((z) => `| ${z.domain} | ${z.art} | ${z.laeufe} | ${z.dienste.join(', ')} | ${z.art === 'Dritt' ? (z.betrieb_dort ?? 'nicht geprüft') : '–'} | ${z.art === 'Dritt' ? eintragText(z) : '–'} |`), '',
+  `Suchabfragen: ${abfragen} (rund ${(abfragen * 0.025).toFixed(2)} USD).`, '',
+  'Mögliche Lücken (Drittseiten, die die KI zitiert, ohne dass die Suche einen Eintrag des Betriebs findet). Beleg für eine Wirkung: Hinweis, nicht kausal belegt (Chen 2025, Kumar 2026):',
+  ...dritt.filter((z) => z.betrieb_dort !== 'genannt' && z.eintrag?.status === 'kein Treffer').map((z) => `- ${z.domain}: ${z.laeufe} Läufe, ${z.dienste.join('/')}. Kein Eintrag gefunden, Eintrag oder Erwähnung anlegen lassen.`),
+  '', 'Eintrag vorhanden, auf Vollständigkeit prüfen (Adresse, Öffnungszeiten, Leistungen, Preise):',
+  ...dritt.filter((z) => z.betrieb_dort === 'genannt' || z.eintrag?.status === 'Eintrag gefunden').map((z) => `- ${z.domain}: ${z.betrieb_dort === 'genannt' ? 'auf der zitierten Seite genannt' : z.eintrag.url}`),
+  '', 'Nicht prüfbar oder Suche ohne Ergebnis: ' + (dritt.filter((z) => z.betrieb_dort !== 'genannt' && z.eintrag && !['kein Treffer', 'Eintrag gefunden'].includes(z.eintrag.status)).map((z) => `${z.domain} (${z.eintrag.status})`).join(', ') || 'keine')].join('\n');
 await writeFile(datei.replace(/\.json$/, '-luecken.md'), md);
 console.log(md);
