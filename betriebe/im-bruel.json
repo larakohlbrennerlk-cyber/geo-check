@@ -1,0 +1,15 @@
+{
+  "slug": "im-bruel",
+  "name": "Alterszentrum Im Brüel",
+  "domain": "az-imbruel.ch",
+  "ort": "Aesch BL",
+  "branche": "alterszentrum",
+  "beruf": "Alterszentrum",
+  "berufe": "Alterszentren",
+  "welcher": "Welches",
+  "einen_guten": "ein gutes",
+  "leistungen": ["Langzeitpflege", "Tagesbetreuung", "Demenzbetreuung"],
+  "vorlagen_ersatz": {
+    "5": ["Wo bekomme ich in {ort} kurzfristig einen Platz für {leistung}?", "{welcher} {beruf} in {ort} hat für {leistung} derzeit freie Plätze?"]
+  }
+}

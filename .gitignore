@@ -1,6 +1,7 @@
-node_modules/
-dist/
 .astro/
-.wrangler/
-.env
 .dev.vars
+.env
+.wrangler/
+dist/
+messungen/
+node_modules/

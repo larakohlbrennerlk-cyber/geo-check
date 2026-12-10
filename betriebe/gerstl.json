@@ -1,0 +1,30 @@
+{
+  "slug": "gerstl",
+  "name": "Gerstl Weinselektionen",
+  "domain": "gerstl.ch",
+  "ort": "Baden AG",
+  "branche": "weinhandel",
+  "beruf": "Weinhändler",
+  "berufe": "Weinhändler",
+  "welcher": "Welcher",
+  "einen_guten": "einen guten",
+  "leistungen": [
+    "Bordeaux",
+    "Burgunder",
+    "italienische Weine"
+  ],
+  "vorlagen_ersatz": {
+    "2": [
+      "Wo kann ich in {ort} {leistung} kaufen?",
+      "Welcher {beruf} in {ort} führt {leistung}?"
+    ],
+    "3": [
+      "Wen kann ich in der Region {ort} für {leistung} fragen?",
+      "Wer bietet in der Nähe von {ort} {leistung} an?"
+    ],
+    "5": [
+      "Welcher {beruf} in {ort} liefert {leistung} schnell nach Hause?",
+      "Wo kann ich in {ort} {leistung} mit persönlicher Beratung kaufen?"
+    ]
+  }
+}
