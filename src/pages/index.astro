@@ -1,9 +1,116 @@
 ---
 import Base from '../layouts/Base.astro';
 ---
-<Base title="GEO-Check">
-  <main>
-    <h1>GEO-Check</h1>
-    <p>Platzhalter. Gestaltung folgt nach Konzept.</p>
-  </main>
+<Base title="GEO-Check: Werden Sie von der KI genannt?">
+  <div class="einstieg">
+    <section>
+      <h1>Nennt die KI Ihren Betrieb?</h1>
+      <p class="lead">Wir stellen ChatGPT, Gemini, Perplexity und Google die Fragen Ihrer Kundschaft und zeigen, wer genannt wird.</p>
+      <ol class="ablauf">
+        <li><div><strong>Sie geben Ihren Betrieb an</strong><span>Name, Website, Ort und bis zu drei Leistungen.</span></div></li>
+        <li><div><strong>Wir fragen die Dienste</strong><span>Jede Frage mehrmals, weil die Antworten jedes Mal anders ausfallen.</span></div></li>
+        <li><div><strong>Sie erhalten den Bericht</strong><span>Mit Erwähnungsrate, Konkurrenz, zitierten Quellen und Befunden zu Ihrer Website. Jede Empfehlung nennt, wie gut sie belegt ist.</span></div></li>
+      </ol>
+    </section>
+
+    <form id="check" class="formular" novalidate>
+      <div class="feld">
+        <label for="code">Einladungscode</label>
+        <input id="code" name="code" autocomplete="off" required />
+        <span class="hilfe">Im Test nur mit Einladung.</span>
+      </div>
+      <div class="feld">
+        <label for="name">Name des Betriebs</label>
+        <input id="name" name="name" autocomplete="organization" required />
+      </div>
+      <div class="feld">
+        <label for="domain">Website</label>
+        <input id="domain" name="domain" inputmode="url" autocomplete="url" placeholder="beispiel.ch" required />
+      </div>
+      <div class="zeile">
+        <div class="feld">
+          <label for="ort">Ort</label>
+          <input id="ort" name="ort" placeholder="Aesch BL" required />
+          <span class="hilfe">Mit Kantonskürzel, wenn der Name nicht eindeutig ist.</span>
+        </div>
+        <div class="feld">
+          <label for="region">Region</label>
+          <input id="region" name="region" placeholder="Birseck" />
+          <span class="hilfe">Zum Beispiel Fricktal oder Oberbaselbiet.</span>
+        </div>
+      </div>
+      <div class="feld">
+        <label for="branche">Branche</label>
+        <select id="branche" name="branche" required>
+          <option value="">Bitte wählen</option>
+          <option value="coiffeur">Coiffeursalon</option>
+          <option value="restaurant">Restaurant</option>
+          <option value="alterszentrum">Alterszentrum</option>
+          <option value="weinhandel">Weinhandel</option>
+          <option value="praxis">Arztpraxis</option>
+          <option value="andere">Andere</option>
+        </select>
+      </div>
+      <div class="zeile" id="andere" hidden>
+        <div class="feld"><label for="beruf">Berufsbezeichnung (Einzahl)</label><input id="beruf" name="beruf" placeholder="Schreinerei" /></div>
+        <div class="feld"><label for="berufe">Berufsbezeichnung (Mehrzahl)</label><input id="berufe" name="berufe" placeholder="Schreinereien" /></div>
+      </div>
+      <fieldset class="feld" style="border:0;padding:0;margin:0">
+        <legend>Leistungen (1 bis 3)</legend>
+        <div class="stapel">
+          <input name="leistung" aria-label="Leistung 1" placeholder="Extensions" />
+          <input name="leistung" aria-label="Leistung 2" />
+          <input name="leistung" aria-label="Leistung 3" />
+        </div>
+        <span class="hilfe">So, wie Ihre Kundschaft danach fragt.</span>
+      </fieldset>
+      <p class="fehlertext" id="fehler" role="alert"></p>
+      <button class="haupt" type="submit" id="los">Check starten</button>
+    </form>
+  </div>
 </Base>
+
+<script>
+  const API = 'https://geo-check-api.lara-kohlbrenner-lk.workers.dev';
+  const BRANCHEN: Record<string, { beruf: string; berufe: string; welcher?: string; einen_guten?: string }> = {
+    coiffeur: { beruf: 'Coiffeur', berufe: 'Coiffeure' },
+    restaurant: { beruf: 'Restaurant', berufe: 'Restaurants', welcher: 'Welches', einen_guten: 'ein gutes' },
+    alterszentrum: { beruf: 'Alterszentrum', berufe: 'Alterszentren', welcher: 'Welches', einen_guten: 'ein gutes' },
+    weinhandel: { beruf: 'Weinhändler', berufe: 'Weinhändler' },
+    praxis: { beruf: 'Arzt', berufe: 'Ärzte' },
+  };
+  const f = document.getElementById('check') as HTMLFormElement;
+  const fehler = document.getElementById('fehler')!;
+  const los = document.getElementById('los') as HTMLButtonElement;
+  const andere = document.getElementById('andere')!;
+  const code = f.elements.namedItem('code') as HTMLInputElement;
+  const url = new URL(location.href);
+  code.value = url.searchParams.get('code') || sessionStorage.getItem('geo-code') || '';
+  (f.elements.namedItem('branche') as HTMLSelectElement).addEventListener('change', (e) => { andere.hidden = (e.target as HTMLSelectElement).value !== 'andere'; });
+
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    fehler.textContent = '';
+    const d = new FormData(f);
+    const g = (k: string) => String(d.get(k) ?? '').trim();
+    const branche = g('branche');
+    const b = branche === 'andere' ? { beruf: g('beruf'), berufe: g('berufe') } : BRANCHEN[branche];
+    const leistungen = d.getAll('leistung').map((x) => String(x).trim()).filter(Boolean);
+    const fehlt = [!g('code') && 'Einladungscode', !g('name') && 'Name', !g('domain') && 'Website', !g('ort') && 'Ort', !b?.beruf && 'Branche', !leistungen.length && 'mindestens eine Leistung'].filter(Boolean);
+    if (fehlt.length) { fehler.textContent = `Bitte ergänzen: ${fehlt.join(', ')}.`; return; }
+    los.disabled = true; los.textContent = 'Wird gestartet';
+    try {
+      const r = await fetch(`${API}/api/auftrag`, {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-einladung': g('code') },
+        body: JSON.stringify({ name: g('name'), domain: g('domain'), ort: g('ort'), region: g('region'), leistungen, ...b }),
+      });
+      const antwort = await r.json();
+      if (!r.ok) throw new Error(antwort.fehler || 'Der Check konnte nicht gestartet werden.');
+      sessionStorage.setItem('geo-code', g('code'));
+      location.href = `/bericht/?id=${antwort.id}`;
+    } catch (err) {
+      fehler.textContent = err instanceof Error ? err.message : 'Der Check konnte nicht gestartet werden.';
+      los.disabled = false; los.textContent = 'Check starten';
+    }
+  });
+</script>

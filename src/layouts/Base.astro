@@ -1,6 +1,7 @@
 ---
+import '../styles/global.css';
 interface Props { title: string; description?: string }
-const { title, description = 'GEO-Check für KMU: Prüfen, ob KI-Antworten Ihr Unternehmen nennen, und Inhalte dafür verbessern.' } = Astro.props;
+const { title, description = 'GEO-Check: Zeigt lokalen Betrieben, ob ChatGPT, Gemini, Perplexity und Google sie auf typische Kundenfragen nennen.' } = Astro.props;
 ---
 <!doctype html>
 <html lang="de-CH">
@@ -8,9 +9,18 @@ const { title, description = 'GEO-Check für KMU: Prüfen, ob KI-Antworten Ihr U
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
+    <meta name="robots" content="noindex" />
     <title>{title}</title>
   </head>
   <body>
-    <slot />
+    <header class="kopf"><div>
+      <a class="marke" href="/">GEO-Check</a>
+      <nav aria-label="Hauptnavigation"><a href="/#check">Check starten</a><a href="/methode/">Methode</a></nav>
+    </div></header>
+    <main><slot /></main>
+    <footer class="fuss"><div>
+      <p>Test-Stand. Die Abfragen laufen über die Schnittstellen der Dienste, die Oberflächen können abweichen.</p>
+      <p>Ergebnisse werden nach 30 Tagen gelöscht.</p>
+    </div></footer>
   </body>
 </html>
