@@ -13,15 +13,14 @@ const DIREKT = ['Was ist {firma} in {ort}?'];
 const fuelle = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? `{${k}}`);
 
 // Ebenen: Stadt (volle Fragenliste), Region und Kanton (je 3 Fragen), Schweiz (2 Fragen ohne Ort).
-// Fokus liegt auf lokalen Betrieben, deshalb bekommt die Stadt die meisten Fragen.
+// Fokus liegt auf lokalen Betrieben: standardmässig nur Stadt und Region (Entscheid Lara, 10.12.2026).
 const EBENEN_VORLAGEN = [0, 1, 3]; // Empfehlung, Preis, Bewertungen
 
 export function ebenen(b) {
-  const e = [{ ebene: 'stadt', in_ort: `in ${b.ort}` }];
-  if (b.region) e.push({ ebene: 'region', in_ort: `in der Region ${b.region}` });
-  if (b.kanton) e.push({ ebene: 'kanton', in_ort: `im Kanton ${b.kanton}` });
-  e.push({ ebene: 'schweiz', in_ort: 'in der Schweiz' });
-  return e;
+  // Standard ist lokal: Stadt und Region. Kanton und Schweiz nur, wenn die Betriebsdatei "ebenen" nennt.
+  const gewaehlt = b.ebenen ?? ['stadt', 'region'];
+  const alle = { stadt: `in ${b.ort}`, region: b.region && `in der Region ${b.region}`, kanton: b.kanton && `im Kanton ${b.kanton}`, schweiz: 'in der Schweiz' };
+  return gewaehlt.filter((n) => alle[n]).map((n) => ({ ebene: n, in_ort: alle[n] }));
 }
 
 export function fragenset(b) {

@@ -93,7 +93,8 @@ export function ortsbezug(seiten, betrieb = {}) {
   const s0 = seiten[0];
   if (!s0) return [];
   const stadt = String(betrieb.ort || '').replace(/\s+(AG|AI|AR|BE|BL|BS|FR|GE|GL|GR|JU|LU|NE|NW|OW|SG|SH|SO|SZ|TG|TI|UR|VD|VS|ZG|ZH)$/, '').trim();
-  const ebenen = [['Stadt', stadt, stadt && new RegExp(`\\b${stadt}`, 'i')], ['Region', betrieb.region, betrieb.region && new RegExp(betrieb.region, 'i')], ['Kanton', betrieb.kanton, betrieb.kanton && new RegExp(betrieb.kanton, 'i')], ['Schweiz', 'Schweiz', /schweiz|schweizweit/i]].filter((e) => e[1]);
+  const gewaehlt = betrieb.ebenen ?? ['stadt', 'region'];
+  const ebenen = [['Stadt', stadt, stadt && new RegExp(`\\b${stadt}`, 'i')], ['Region', betrieb.region, betrieb.region && new RegExp(betrieb.region, 'i')], ['Kanton', betrieb.kanton, betrieb.kanton && new RegExp(betrieb.kanton, 'i')], ['Schweiz', 'Schweiz', /schweiz|schweizweit/i]].filter((e) => e[1] && gewaehlt.includes(e[0].toLowerCase()));
   const stelle = [s0.titel, s0.h1, s0.text_anfang].join(' ');
   const gesamt = seiten.map((x) => `${x.titel} ${x.h1} ${x.text_anfang}`).join(' ');
   return ebenen.map(([name, wert, re]) => ({ name, wert, startseite: re.test(stelle), irgendwo: re.test(gesamt) }));
@@ -112,7 +113,7 @@ function befunde(seiten, robots, betrieb = {}) {
     if (h.name === 'Schweiz') continue; // nur Hinweis, wenn Stadt, Region und Kanton fehlen
     b.push({ text: `${h.name} «${h.wert}» steht weder im Seitentitel noch in der Überschrift noch am Anfang der Startseite${zusatz}`, marke: 'bedingt (Chen und Koudas 2026: Titel und Absätze, die zu den Fragen passen, werden häufiger zitiert)' });
   }
-  if (!betrieb.region || !betrieb.kanton) b.push({ text: `Angabe zu ${[!betrieb.region && 'Region', !betrieb.kanton && 'Kanton'].filter(Boolean).join(' und ')} fehlt, die Ebene wird nicht geprüft und nicht gemessen`, marke: 'technisch' });
+  if (!betrieb.region) b.push({ text: `Angabe zur Region fehlt, die Ebene wird nicht geprüft und nicht gemessen`, marke: 'technisch' });
   if (!seiten.some((s) => s.preise)) b.push({ text: 'Keine Preise oder Preisrahmen auf den geprüften Seiten', marke: 'belegt im Laborversuch (Vishwakarma 2026)' });
   if (!seiten.some((s) => s.datum_sichtbar)) b.push({ text: 'Kein Datum der letzten Aktualisierung sichtbar', marke: 'belegt im Laborversuch (Vishwakarma 2026)' });
   if (!seiten.some((s) => s.schema_typen.some((t) => /LocalBusiness|HairSalon|Store|Restaurant|Organization|Physician|Dentist|BeautySalon/i.test(t)))) b.push({ text: 'Keine strukturierten Daten (LocalBusiness oder passender Untertyp)', marke: 'Konvention, nicht belegt' });
