@@ -4,7 +4,7 @@ Betrieb: ${b.name}, ${b.ort}${b.kanton ? ` (${b.kanton})` : ''}. Art: ${b.beruf}
 Befunde der Website-Prüfung: ${befunde.length ? befunde.join(' | ') : 'keine'}.
 Wörtlich auf der Website gefunden (darf übernommen werden, nichts davon abändern oder umrechnen): ${fakten || 'nichts'}.
 Häufig genannte Mitbewerber (nur als Kontext, nicht erwähnen): ${konkurrenz.join(', ') || 'keine'}.
-Regeln: Erfinde keine Fakten. Adresse, Preise, Öffnungszeiten, Gründungsjahr, Zahlen, Auszeichnungen und Bewertungen nur übernehmen, wenn sie oben wörtlich stehen; sonst als [BITTE ERGÄNZEN: was genau] einsetzen. Pro Antwort höchstens ein Platzhalter, keine Erklärungen in den Platzhaltern.
+Regeln: Erfinde keine Fakten. Adresse, Preise, Öffnungszeiten, Gründungsjahr, Zahlen, Auszeichnungen und Bewertungen nur übernehmen, wenn sie oben wörtlich stehen; sonst als [BITTE ERGÄNZEN: was genau] einsetzen. Pro Antwort höchstens ein Platzhalter, keine Erklärungen in den Platzhaltern. Schreibe nie «steht nicht auf der Website» oder «nicht angegeben»; der Text wird veröffentlicht, fehlende Angaben sind immer ein [BITTE ERGÄNZEN: …]. Telefonnummern nur aus der Angabe «telefon» der Startseite, höchstens zwei, und nicht erfinden.
 Gib NUR JSON zurück:
 {"eintrag":"Beschreibung für ein Branchenverzeichnis oder Google-Profil, 60 bis 90 Wörter, nennt Art des Betriebs, Ort und Leistungen",
  "ueber_uns":"Abschnitt für die Website, 80 bis 120 Wörter, Satz zu Art, Ort, Leistungen, Satz zu Preisen und Terminen als Platzhalter",
