@@ -59,6 +59,12 @@ function seite(html, url) {
   };
 }
 
+// Nur die Startseite einer fremden Domain (für den Konkurrenzvergleich).
+export async function startseite(domain) {
+  const r = await hole(/^https?:/.test(domain) ? domain : `https://${domain}`);
+  return r.ok ? seite(r.text, r.url) : null;
+}
+
 // Wörtliche Angaben von der Seite, damit Textentwürfe sie nutzen können (nichts wird ergänzt oder umgerechnet).
 function fakten(t) {
   const flach = t.replace(/\s+/g, ' ');

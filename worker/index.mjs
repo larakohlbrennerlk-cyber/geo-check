@@ -4,6 +4,7 @@ import { DIENSTE } from '../scripts/dienste.mjs';
 import { auswerten, bericht } from '../scripts/auswertung.mjs';
 import { seitencheck } from '../scripts/seitencheck.mjs';
 import { drittseitenPruefen } from '../scripts/drittseiten.mjs';
+import { konkurrenzVergleich } from '../scripts/konkurrenz.mjs';
 import { texteSchreiben } from '../scripts/texte.mjs';
 import { vorschlag, themenBereinigen } from '../scripts/vorschlag.mjs';
 import { hinweisFuer } from '../scripts/themen.mjs';
@@ -123,6 +124,8 @@ async function fertigPruefen(id, env) {
   const laeufe = results.map((r) => ({ dienst: r.dienst, frage: JSON.parse(r.frage), antwort: r.antwort ? JSON.parse(r.antwort) : null, ausw: r.ausw ? JSON.parse(r.ausw) : null, fehler: r.fehler }));
   let dritt = [];
   try { dritt = await drittseitenPruefen(b, laeufe); } catch (e) { console.error('Drittseiten', String(e.message || e)); }
+  let konk = [];
+  try { konk = await konkurrenzVergleich(b, laeufe); } catch (e) { console.error('Konkurrenz', String(e.message || e)); }
   let texte = null, texteFehler = null;
   try {
     const sc = (await env.DB.prepare('SELECT seitencheck FROM auftraege WHERE id = ?').bind(id).first())?.seitencheck;
@@ -132,7 +135,7 @@ async function fertigPruefen(id, env) {
     const fakten = Object.entries(f).filter(([, v]) => v.length).map(([k, v]) => `${k}: ${v.join(' ; ')}`).join(' || ');
     texte = await texteSchreiben(b, befunde, kon, env.ANTHROPIC_API_KEY, fakten);
   } catch (e) { texteFehler = String(e.message || e).slice(0, 200); console.error('Texte', texteFehler); }
-  const fertigerBericht = { texte, texte_fehler: texteFehler, drittseiten: dritt, kennzahlen: bericht(b, laeufe), fehler_laeufe: laeufe.filter((l) => l.fehler).length, kosten_usd_bekannt: laeufe.reduce((s, l) => s + (l.antwort?.kosten_usd ?? 0), 0) };
+  const fertigerBericht = { konkurrenz_seiten: konk, texte, texte_fehler: texteFehler, drittseiten: dritt, kennzahlen: bericht(b, laeufe), fehler_laeufe: laeufe.filter((l) => l.fehler).length, kosten_usd_bekannt: laeufe.reduce((s, l) => s + (l.antwort?.kosten_usd ?? 0), 0) };
   await env.DB.prepare("UPDATE auftraege SET status = 'fertig', bericht = ? WHERE id = ? AND status = 'laeuft'").bind(JSON.stringify(fertigerBericht), id).run();
 }
 

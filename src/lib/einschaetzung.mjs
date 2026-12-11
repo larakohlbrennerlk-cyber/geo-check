@@ -189,5 +189,20 @@ export function auswerten({ bericht, betrieb, seitencheck }) {
   const einschaetzung = einschaetzen(bericht.kennzahlen);
   if (betrieb.modus === 'kurz') einschaetzung.hinweise.unshift('Das ist ein Kurzcheck: Gemini und Perplexity, jede Frage einmal. ChatGPT und die Google-Übersicht fehlen, die Schwankung zwischen Läufen ist nicht sichtbar. Der Vollcheck misst gründlicher.');
   if (!betrieb.region) einschaetzung.hinweise.push('Sie haben keine Region angegeben, gemessen wurde deshalb nur mit Ihrem Ort.');
+  const ks = bericht.konkurrenz_seiten ?? [];
+  const eigeneSeiten = seitencheck && !seitencheck.keine_website ? seitencheck.seiten ?? [] : [];
+  if (ks.length >= 2 && eigeneSeiten.length) {
+    const start = eigeneSeiten[0];
+    const wort = (n) => `${n} von ${ks.length}`;
+    const namen = ks.map((k) => k.name).join(', ');
+    const merkmale = [
+      ['Preise', (k) => k.preise, !start.preise],
+      ['ein Datum der letzten Aktualisierung', (k) => k.datum, !start.datum_sichtbar],
+      ['strukturierte Daten', (k) => k.schema, !start.schema_typen.length],
+      ['Frage-Antwort-Blöcke', (k) => k.faq, !start.frage_antwort],
+      ['Bewertungen', (k) => k.bewertungen, !start.bewertungen_im_text && !start.bewertung_schema],
+    ].map(([n, f, fehlt]) => [n, ks.filter(f).length, fehlt]).filter(([, c, fehlt]) => fehlt && c >= Math.ceil(ks.length / 2));
+    if (merkmale.length) einschaetzung.hinweise.push(`Wir haben die Startseiten der am häufigsten genannten Mitbewerber geöffnet (${namen}). ${merkmale.map(([n, c]) => `${wort(c)} zeigen ${n}`).join('; ')}. Ihre Startseite zeigt das nicht. Das ist ein Vergleich von drei Seiten und kein Beleg für eine Ursache.`);
+  }
   return { einschaetzung, massnahmen: massnahmen({ kennzahlen: bericht.kennzahlen, betrieb, seitencheck, einschaetzung, geprueft: bericht.drittseiten, texte: bericht.texte }) };
 }
