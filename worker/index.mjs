@@ -7,6 +7,23 @@ import { vorschlag, themenBereinigen } from '../scripts/vorschlag.mjs';
 import { hinweisFuer } from '../scripts/themen.mjs';
 
 const TAGE_SPEICHERUNG = 30;
+// Kurzcheck: zwei günstige Dienste, jede Frage einmal, keine Themen. Vollcheck: alle Dienste, mehrere Läufe, nur mit Voll-Code.
+const KURZ_DIENSTE = ['gemini', 'perplexity'];
+// Grobe Schätzung je Auftrag in USD (Gemini-Preis nicht hinterlegt, Werte aus den Messungen vom 10. und 11.12.2026).
+const SCHAETZUNG_USD = { kurz: 0.5, voll: 5 };
+const GEMINI_ERSATZ_USD = 0.01;
+
+async function ausgabenHeute(env) {
+  const { results } = await env.DB.prepare(`SELECT a.betrieb AS betrieb,
+      COALESCE(SUM(COALESCE(json_extract(l.antwort, '$.kosten_usd'), 0)), 0) AS ist,
+      COALESCE(SUM(CASE WHEN l.antwort IS NOT NULL AND json_extract(l.antwort, '$.kosten_usd') IS NULL THEN 1 ELSE 0 END), 0) AS ohne
+    FROM auftraege a LEFT JOIN laeufe l ON l.auftrag_id = a.id WHERE a.erstellt >= date('now') GROUP BY a.id`).all();
+  return results.reduce((n, r) => {
+    let schaetzung = 0;
+    try { schaetzung = JSON.parse(r.betrieb).kosten_schaetzung ?? 0; } catch {}
+    return n + Math.max(schaetzung, r.ist + r.ohne * GEMINI_ERSATZ_USD);
+  }, 0);
+}
 const json = (data, status = 200, extra = {}) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...extra } });
 const cors = (env) => ({ 'access-control-allow-origin': env.ERLAUBTER_URSPRUNG || '*', 'access-control-allow-headers': 'content-type, x-einladung', 'access-control-allow-methods': 'GET, POST, OPTIONS' });
 const token = () => [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -36,12 +53,22 @@ async function neuerAuftrag(request, env) {
   const e = await request.json().catch(() => null);
   if (!e) return json({ fehler: 'Ungültige Eingabe.' }, 400, cors(env));
   const { b, fehlt } = pruefen(e);
+  const vollCodes = String(env.VOLL_CODES || '').split(',').map((x) => x.trim()).filter(Boolean);
+  const modus = e.modus === 'voll' ? 'voll' : 'kurz';
+  if (modus === 'voll' && !vollCodes.includes(code)) return json({ fehler: 'Der Vollcheck ist nur mit einem besonderen Einladungscode möglich. Bitte starten Sie den Kurzcheck.' }, 403, cors(env));
   if (fehlt.length) return json({ fehler: `Angaben fehlen oder sind ungültig: ${fehlt.join(', ')}` }, 400, cors(env));
   const heute = (await env.DB.prepare("SELECT COUNT(*) AS n FROM auftraege WHERE erstellt >= date('now')").first()).n;
   if (heute >= Number(env.TAGESLIMIT || 5)) return json({ fehler: 'Das Tageslimit für Checks ist erreicht. Bitte morgen wieder versuchen.' }, 429, cors(env));
 
-  const dienste = String(env.DIENSTE || 'openai,gemini,perplexity,google_ki').split(',').filter((d) => DIENSTE[d]);
-  const laeufe = Number(env.LAEUFE || 3), themenLaeufe = Number(env.THEMENLAEUFE || 2);
+  const limitUsd = Number(env.TAGESLIMIT_USD || 10);
+  const schaetzung = SCHAETZUNG_USD[modus];
+  const bisher = await ausgabenHeute(env);
+  if (bisher + schaetzung > limitUsd) return json({ fehler: 'Das Kostenlimit für heute ist erreicht. Bitte morgen wieder versuchen.' }, 429, cors(env));
+  b.modus = modus; b.kosten_schaetzung = schaetzung;
+  const alle = String(env.DIENSTE || 'openai,gemini,perplexity,google_ki').split(',').filter((d) => DIENSTE[d]);
+  const dienste = modus === 'kurz' ? alle.filter((d) => KURZ_DIENSTE.includes(d)) : alle;
+  const laeufe = modus === 'kurz' ? 1 : Number(env.LAEUFE || 3), themenLaeufe = Number(env.THEMENLAEUFE || 2);
+  if (modus === 'kurz') delete b.themen;
   const fragen = fragenset(b);
   const arbeit = fragen.flatMap((frage) => dienste.flatMap((dienst) => Array.from({ length: frage.art === 'thema' ? themenLaeufe : laeufe }, (_, l) => ({ frage, dienst, lauf: l + 1 }))));
   const id = token();

@@ -66,14 +66,14 @@ export function einschaetzen(kennzahlen) {
 
 // Quellen, bei denen ein Eintrag oder eine Nennung sinnvoll sein kann: nicht die eigene Seite, keine Konkurrenz, keine Suchmaschine oder Netzwerke.
 const KEINE_DRITTSEITE = /^(google|bing|facebook|instagram|youtube|tiktok|linkedin|pinterest|x|twitter|vertexaisearch|wikipedia)$/;
-function drittseiten(kennzahlen, betrieb, konkurrenzNamen) {
+function drittseiten(kennzahlen, betrieb, konkurrenzNamen, mindestLaeufe) {
   const eigen = norm(String(betrieb.domain || '').replace(/^https?:\/\//, '').replace(/^www\./, '').split('.')[0]);
   const kon = konkurrenzNamen.map(norm).filter((k) => k.length > 3);
   return summe(Object.values(kennzahlen), 'quellen_top8').filter(([d]) => {
     const wurzel = norm(d.replace(/^www\./, '').split('.')[0]);
     if (!wurzel || wurzel === eigen || KEINE_DRITTSEITE.test(wurzel)) return false;
     return !kon.some((k) => wurzel.includes(k) || k.includes(wurzel));
-  }).filter(([, n]) => n >= 8).slice(0, 3);
+  }).filter(([, n]) => n >= Math.max(3, Math.round(0.1 * (mindestLaeufe || 0)))).slice(0, 3);
 }
 
 const STUFE_BELEG = {
@@ -121,7 +121,7 @@ export function massnahmen({ kennzahlen, betrieb, seitencheck, einschaetzung }) 
     });
   }
 
-  const dritt = drittseiten(kennzahlen, betrieb, (einschaetzung?.konkurrenz ?? []).map(([n]) => n));
+  const dritt = drittseiten(kennzahlen, betrieb, (einschaetzung?.konkurrenz ?? []).map(([n]) => n), einschaetzung?.laeufe);
   if (dritt.length) m.push({
     id: 'dritt', titel: `Eintrag bei ${wortliste(dritt.map(([d]) => d))} prüfen`,
     warum: `Die Dienste zitieren ${wortliste(dritt.map(([d, n]) => `${d} (${n} Läufe)`))}. Wir haben nicht geprüft, ob Ihr Betrieb dort steht.`,
@@ -169,6 +169,7 @@ export function massnahmen({ kennzahlen, betrieb, seitencheck, einschaetzung }) 
 
 export function auswerten({ bericht, betrieb, seitencheck }) {
   const einschaetzung = einschaetzen(bericht.kennzahlen);
+  if (betrieb.modus === 'kurz') einschaetzung.hinweise.unshift('Das ist ein Kurzcheck: Gemini und Perplexity, jede Frage einmal. ChatGPT und die Google-Übersicht fehlen, die Schwankung zwischen Läufen ist nicht sichtbar. Der Vollcheck misst gründlicher.');
   if (!betrieb.region) einschaetzung.hinweise.push('Sie haben keine Region angegeben, gemessen wurde deshalb nur mit Ihrem Ort.');
   return { einschaetzung, massnahmen: massnahmen({ kennzahlen: bericht.kennzahlen, betrieb, seitencheck, einschaetzung }) };
 }

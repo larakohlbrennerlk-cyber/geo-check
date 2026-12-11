@@ -10,6 +10,6 @@
     "consumers": [{ "queue": "geo-check-auftraege", "max_batch_size": 2, "max_batch_timeout": 2, "max_concurrency": 6, "max_retries": 2 }]
   },
   "triggers": { "crons": ["17 3 * * *"] },
-  "vars": { "ERLAUBTER_URSPRUNG": "https://geo-check-avk.pages.dev", "TAGESLIMIT": "5", "DIENSTE": "openai,gemini,perplexity,google_ki", "LAEUFE": "3",
+  "vars": { "ERLAUBTER_URSPRUNG": "https://geo-check-avk.pages.dev", "TAGESLIMIT": "5", "TAGESLIMIT_USD": "10", "DIENSTE": "openai,gemini,perplexity,google_ki", "LAEUFE": "3",
     "THEMENLAEUFE": "2" }
 }

@@ -57,7 +57,12 @@ import Base from '../layouts/Base.astro';
         <fieldset class="feld" id="themen-feld" hidden>
           <legend>Themen, bei denen wir messen</legend>
           <div id="themen" class="themenliste"></div>
-          <span class="hilfe">Der Vorschlag stammt von einem Sprachmodell. Bitte streichen Sie, was nicht zu Ihrem Betrieb passt.</span>
+          <span class="hilfe">Nur im Vollcheck. Der Vorschlag stammt von einem Sprachmodell, bitte streichen Sie, was nicht zu Ihrem Betrieb passt.</span>
+        </fieldset>
+        <fieldset class="feld">
+          <legend>Umfang</legend>
+          <label class="haken"><input type="radio" name="modus" value="kurz" checked /> <span><strong>Kurzcheck</strong> mit Gemini und Perplexity, jede Frage einmal</span></label>
+          <label class="haken"><input type="radio" name="modus" value="voll" /> <span><strong>Vollcheck</strong> mit allen vier Diensten und mehreren Läufen, nur mit Voll-Code</span></label>
         </fieldset>
         <p class="hilfe" id="umfang"></p>
         <p class="fehlertext" id="fehler" role="alert"></p>
@@ -138,12 +143,14 @@ import Base from '../layouts/Base.astro';
   ohne.addEventListener('change', () => { domain.disabled = ohne.checked; if (ohne.checked) domain.value = ''; });
   const g = (k: string) => String(new FormData(f).get(k) ?? '').trim();
   const leistungsfelder = () => Array.from(f.querySelectorAll<HTMLInputElement>('input[name=leistung]'));
+  const voll = () => g('modus') === 'voll';
   const gewaehlt = () => stand.themen.filter((t) => (document.getElementById(`t-${t.id}`) as HTMLInputElement | null)?.checked);
 
   function umfangZeigen() {
     const prompts = gewaehlt().reduce((n, t) => n + t.fragen.reduce((m, q) => m + q.length, 0), 0);
     const basis = g('region') ? 16 : 13;
-    umfang.textContent = `Etwa ${basis * 4 * 3 + prompts * 4 * 2 + 1} Abfragen, das dauert einige Minuten.`;
+    umfang.textContent = voll() ? `Etwa ${basis * 4 * 3 + prompts * 4 * 2 + 1} Abfragen, das dauert einige Minuten und kostet deutlich mehr als der Kurzcheck.` : `Etwa ${basis * 2 + 1} Abfragen, das dauert ein bis zwei Minuten.`;
+    themenFeld.hidden = voll() ? !stand.themen.length : true;
   }
 
   function themenZeigen() {
@@ -159,7 +166,6 @@ import Base from '../layouts/Base.astro';
       t.fragen.forEach((q) => { const li = document.createElement('li'); li.textContent = q[0].replaceAll('{ort}', g('ort') || 'Ihr Ort'); ul.append(li); });
       d.append(ul); themenBox.append(d);
     });
-    themenFeld.hidden = !stand.themen.length;
     umfangZeigen();
   }
 
@@ -184,7 +190,7 @@ import Base from '../layouts/Base.astro';
     } catch { status.textContent = 'Keine Verbindung. Sie können die Angaben von Hand eintragen.'; schritt2.hidden = false; }
     knopf.disabled = false; knopf.textContent = 'Vorschlag neu erstellen';
   });
-  f.addEventListener('input', (e) => { if ((e.target as HTMLInputElement).name === 'region' || (e.target as HTMLInputElement).name === 'ort') umfangZeigen(); });
+  f.addEventListener('input', (e) => { const n = (e.target as HTMLInputElement).name; if (n === 'region' || n === 'ort' || n === 'modus') umfangZeigen(); });
 
   f.addEventListener('submit', async (e) => {
     e.preventDefault(); fehler.textContent = '';
@@ -195,7 +201,7 @@ import Base from '../layouts/Base.astro';
     try {
       const r = await fetch(`${API}/api/auftrag`, {
         method: 'POST', headers: { 'content-type': 'application/json', 'x-einladung': g('code') },
-        body: JSON.stringify({ name: g('name'), domain: ohne.checked ? '' : g('domain'), ort: g('ort'), region: g('region'), beruf: g('beruf'), berufe: g('berufe') || g('beruf'), welcher: stand.welcher, einen_guten: stand.einen_guten, leistungen, themen: gewaehlt() }),
+        body: JSON.stringify({ name: g('name'), domain: ohne.checked ? '' : g('domain'), ort: g('ort'), region: g('region'), beruf: g('beruf'), berufe: g('berufe') || g('beruf'), welcher: stand.welcher, einen_guten: stand.einen_guten, leistungen, modus: voll() ? 'voll' : 'kurz', themen: voll() ? gewaehlt() : [] }),
       });
       const antwort = await r.json();
       if (!r.ok) throw new Error(antwort.fehler || 'Der Check konnte nicht gestartet werden.');
