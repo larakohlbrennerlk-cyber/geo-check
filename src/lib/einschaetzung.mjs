@@ -57,8 +57,8 @@ export function einschaetzen(kennzahlen) {
 
   const hinweise = [];
   for (const d of dienste) {
-    if (!d.laeufe && d.fehler) hinweise.push(`${d.name} konnte nicht ausgewertet werden, ${d.fehler} Abfragen sind fehlgeschlagen. Die Einschätzung stützt sich auf die übrigen Dienste.`);
-    else if (d.fehler) hinweise.push(`Bei ${d.name} sind ${d.fehler} Abfragen fehlgeschlagen.`);
+    if (!d.laeufe && d.fehler) hinweise.push(`${d.name} konnte nicht ausgewertet werden, ${d.fehler} ${d.fehler === 1 ? 'Abfrage ist' : 'Abfragen sind'} fehlgeschlagen. Die Einschätzung stützt sich auf die übrigen Dienste.`);
+    else if (d.fehler) hinweise.push(`Bei ${d.name} ${d.fehler === 1 ? 'ist 1 Abfrage' : `sind ${d.fehler} Abfragen`} fehlgeschlagen.`);
     if (d.ohneUebersicht) hinweise.push(`Bei ${d.ohneUebersicht} Abfragen zeigte Google keine KI-Übersicht. Sie sind nicht eingerechnet.`);
   }
   return { stufe, rate, genannt, laeufe, saetze, hinweise, dienste, konkurrenz: kon };

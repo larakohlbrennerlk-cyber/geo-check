@@ -92,7 +92,7 @@ export async function seitencheck(b) {
 export function ortsbezug(seiten, betrieb = {}) {
   const s0 = seiten[0];
   if (!s0) return [];
-  const stadt = String(betrieb.ort || '').replace(/\s+(AG|AI|AR|BE|BL|BS|FR|GE|GL|GR|JU|LU|NE|NW|OW|SG|SH|SO|SZ|TG|TI|UR|VD|VS|ZG|ZH)$/, '').trim();
+  const stadt = String(betrieb.ort || '').replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+(AG|AI|AR|BE|BL|BS|FR|GE|GL|GR|JU|LU|NE|NW|OW|SG|SH|SO|SZ|TG|TI|UR|VD|VS|ZG|ZH)$/, '').trim();
   const gewaehlt = betrieb.ebenen ?? ['stadt', 'region'];
   const ebenen = [['Stadt', stadt, stadt && new RegExp(`\\b${stadt}`, 'i')], ['Region', betrieb.region, betrieb.region && new RegExp(betrieb.region, 'i')], ['Kanton', betrieb.kanton, betrieb.kanton && new RegExp(betrieb.kanton, 'i')], ['Schweiz', 'Schweiz', /schweiz|schweizweit/i]].filter((e) => e[1] && gewaehlt.includes(e[0].toLowerCase()));
   const stelle = [s0.titel, s0.h1, s0.text_anfang].join(' ');
