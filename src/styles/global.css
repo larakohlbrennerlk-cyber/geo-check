@@ -77,9 +77,7 @@ button.haupt[disabled] { opacity: 0.55; cursor: wait; }
 .stand { margin-top: 1rem; padding: 1rem 1.25rem; border: 1px solid var(--linie); border-radius: var(--r); background: var(--flaeche); display: grid; gap: 0.6rem; }
 .fortschritt { height: 6px; border-radius: 3px; background: var(--akzent); transform-origin: left; transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
 .abschnitt { padding-top: 3rem; display: grid; gap: 1.25rem; }
-.dienste { display: grid; gap: 1px; background: var(--linie); border: 1px solid var(--linie); border-radius: var(--r); overflow: hidden; grid-template-columns: 1fr; }
-@media (min-width: 700px) { .dienste { grid-template-columns: repeat(2, 1fr); } }
-@media (min-width: 1000px) { .dienste { grid-template-columns: repeat(4, 1fr); } }
+.dienste { display: grid; gap: 1px; background: var(--linie); border: 1px solid var(--linie); border-radius: var(--r); overflow: hidden; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
 .dienst { background: var(--flaeche); padding: 1.25rem; display: grid; gap: 0.35rem; align-content: start; }
 .dienst .name { color: var(--text-leise); font-weight: 600; }
 .dienst .gross { font-size: 2.4rem; font-weight: 650; letter-spacing: -0.03em; line-height: 1; }
