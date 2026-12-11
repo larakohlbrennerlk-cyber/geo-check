@@ -52,9 +52,22 @@ function seite(html, url) {
     telefon: /(\+41|0041|\b0\d{2})[\s.]?\d{2,3}[\s.]?\d{2,3}[\s.]?\d{2}/.test(t),
     adresse: /\b\d{4}\s+[A-ZÄÖÜ][a-zäöüé-]+/.test(t),
     titel: (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '').replace(/\s+/g, ' ').trim().slice(0, 160),
+    fakten: fakten(t),
     text_anfang: t.slice(0, 600),
     erster_absatz: erster.slice(0, 200),
     enthaelt_ort_und_name: null,
+  };
+}
+
+// Wörtliche Angaben von der Seite, damit Textentwürfe sie nutzen können (nichts wird ergänzt oder umgerechnet).
+function fakten(t) {
+  const flach = t.replace(/\s+/g, ' ');
+  const st = (re, n = 120) => [...new Set([...flach.matchAll(re)].map((m) => m[0].trim().slice(0, n)))];
+  return {
+    preise: st(/[^.|•]{0,60}(CHF|Fr\.|SFr\.?)\s?\d[\d.,'\-–]*[^.|•]{0,30}|[^.|•]{0,60}\d+\s?(CHF|Franken)[^.|•]{0,30}/gi).slice(0, 8),
+    telefon: st(/(\+4[19]|00[49][19]|\b0\d{2,4})[\s.]?\d{3,4}[\s.]?\d{2,4}[\s.]?\d{0,4}/g, 30).filter((x) => x.replace(/\D/g, '').length >= 9).slice(0, 3),
+    adresse: st(/[A-ZÄÖÜ][\wäöüéß.-]+(?:\s[A-ZÄÖÜ]?[\wäöüéß.-]+)?\s\d{1,3}[a-z]?,?\s+\d{4,5}\s+[A-ZÄÖÜ][a-zäöüé-]+/g, 80).slice(0, 2),
+    oeffnungszeiten: st(/\b(Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Mo|Di|Mi|Do|Fr|Sa)\.?\s*(bis|[-–])\s*(Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag|Mo|Di|Mi|Do|Fr|Sa|So)\.?[^|•]{0,60}\d{1,2}[:.]\d{2}[^|•]{0,40}/g, 140).slice(0, 3),
   };
 }
 

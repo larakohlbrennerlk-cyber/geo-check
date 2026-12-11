@@ -128,7 +128,9 @@ async function fertigPruefen(id, env) {
     const sc = (await env.DB.prepare('SELECT seitencheck FROM auftraege WHERE id = ?').bind(id).first())?.seitencheck;
     const befunde = (sc ? JSON.parse(sc).befunde ?? [] : []).map((x) => x.text).slice(0, 8);
     const kon = [...new Set(laeufe.flatMap((l) => (l.ausw?.firmen ?? []).filter((f) => !f.ist_ziel && f.gleiche_branche !== false).map((f) => f.name)))].slice(0, 6);
-    texte = await texteSchreiben(b, befunde, kon, env.ANTHROPIC_API_KEY);
+    const f = (sc ? JSON.parse(sc).seiten ?? [] : []).flatMap((x) => Object.entries(x.fakten ?? {}).map(([k, v]) => [k, v])).reduce((a, [k, v]) => ((a[k] = [...new Set([...(a[k] ?? []), ...v])].slice(0, 8)), a), {});
+    const fakten = Object.entries(f).filter(([, v]) => v.length).map(([k, v]) => `${k}: ${v.join(' ; ')}`).join(' || ');
+    texte = await texteSchreiben(b, befunde, kon, env.ANTHROPIC_API_KEY, fakten);
   } catch (e) { texteFehler = String(e.message || e).slice(0, 200); console.error('Texte', texteFehler); }
   const fertigerBericht = { texte, texte_fehler: texteFehler, drittseiten: dritt, kennzahlen: bericht(b, laeufe), fehler_laeufe: laeufe.filter((l) => l.fehler).length, kosten_usd_bekannt: laeufe.reduce((s, l) => s + (l.antwort?.kosten_usd ?? 0), 0) };
   await env.DB.prepare("UPDATE auftraege SET status = 'fertig', bericht = ? WHERE id = ? AND status = 'laeuft'").bind(JSON.stringify(fertigerBericht), id).run();
