@@ -1,7 +1,7 @@
 ---
 import '../styles/global.css';
-interface Props { title: string; description?: string }
-const { title, description = 'GEO-Check: Zeigt lokalen Betrieben, ob ChatGPT, Gemini, Perplexity und Google sie auf typische Kundenfragen nennen.' } = Astro.props;
+interface Props { title: string; description?: string; start?: boolean }
+const { start = false, title, description = 'GEO-Check: Zeigt lokalen Betrieben, ob ChatGPT, Gemini, Perplexity und Google sie auf typische Kundenfragen nennen.' } = Astro.props;
 ---
 <!doctype html>
 <html lang="de-CH">
@@ -12,12 +12,19 @@ const { title, description = 'GEO-Check: Zeigt lokalen Betrieben, ob ChatGPT, Ge
     <meta name="robots" content="noindex" />
     <title>{title}</title>
   </head>
-  <body>
+  <body class={start ? 'start' : undefined}>
+    {start ? (
+      <>
+        <header class="s-kopf"><a class="marke" href="/">GEO-Check</a><a href="/methode/">Methode</a></header>
+        <main><slot /></main>
+        <footer class="s-fuss">Test-Stand. Die Abfragen laufen über die Schnittstellen der Dienste, die Oberflächen können abweichen.</footer>
+      </>
+    ) : (
     <div class="huelle">
       <aside class="schale">
         <a class="marke" href="/">GEO-Check</a>
         <nav class="schale-nav" aria-label="Hauptnavigation">
-          <a href="/#check" aria-current={Astro.url.pathname === '/' ? 'page' : undefined}>Check starten</a>
+          <a href="/#check">Check starten</a>
           <a href="/methode/" aria-current={Astro.url.pathname.startsWith('/methode') ? 'page' : undefined}>Methode</a>
         </nav>
         <nav class="schale-abschnitte" id="abschnitte" aria-label="Im Bericht" hidden></nav>
@@ -25,5 +32,6 @@ const { title, description = 'GEO-Check: Zeigt lokalen Betrieben, ob ChatGPT, Ge
       </aside>
       <main><slot /></main>
     </div>
+    )}
   </body>
 </html>

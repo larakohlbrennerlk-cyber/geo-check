@@ -300,3 +300,40 @@ a.extern:hover { text-decoration-thickness: 2px; }
 .alle-details > summary .klein { font-weight: 400; color: var(--text-leise); font-size: 0.9rem; }
 .alle-details[open] > summary { border-bottom: 1px solid var(--linie); }
 .alle-details > .abschnitt { padding: 1.25rem 1.5rem; margin: 0; }
+
+/* Startseite: helle Seite ohne Seitenleiste, ein Rot als Akzent. Gilt nur für body.start. */
+body.start { --bg: #f5f4f1; --flaeche: #ffffff; --linie: #d9d6cf; --text: #151515; --text-leise: #444444; --akzent: #c8331a; --akzent-text: #ffffff; --akzent-hell: #f6e1dc; color-scheme: light; background: var(--bg); color: var(--text); }
+body.start ::selection { background: #f2c9c0; color: #151515; }
+.s-kopf { max-width: 1200px; margin: 0 auto; padding: 1.4rem 1.5rem; display: flex; justify-content: space-between; align-items: center; }
+.s-kopf .marke { color: var(--text); font-size: 1.25rem; }
+.s-kopf a:not(.marke) { color: var(--text); }
+.start main { max-width: 1200px; margin: 0 auto; padding: 1rem 1.5rem 3rem; }
+.s-hero { display: grid; gap: 3rem; grid-template-columns: 1fr; align-items: start; }
+@media (min-width: 960px) { .s-hero { grid-template-columns: 1.05fr 0.95fr; gap: 4.5rem; } .s-bsp { position: sticky; top: 2rem; margin-top: 1rem; } }
+.s-text h1 { font-size: clamp(2.7rem, 6vw, 4.8rem); font-weight: 800; letter-spacing: -0.035em; max-width: 12ch; }
+.s-text h1 em { font-style: normal; color: var(--akzent); }
+.s-text .lead { margin: 1.2rem 0 2rem; font-size: 1.15rem; max-width: 36ch; color: var(--text-leise); }
+.s-form { background: var(--flaeche); border: 2px solid var(--text); border-radius: var(--r); padding: 1.5rem; max-width: 560px; scroll-margin-top: 1.5rem; }
+.s-formtitel { font-size: 1.2rem; margin-bottom: 1rem; }
+.s-gitter { display: grid; gap: 0 1rem; grid-template-columns: 1fr; }
+@media (min-width: 560px) { .s-gitter { grid-template-columns: 1fr 1fr; } .s-gitter .voll { grid-column: 1 / -1; } }
+.s-gitter .feld { align-content: start; }
+.s-zwischen { margin: 1.5rem 0 1rem; padding-top: 1.25rem; border-top: 1px solid var(--linie); font-weight: 600; }
+.s-antwort { background: var(--flaeche); border: 2px solid var(--text); border-radius: var(--r); padding: 1.5rem; }
+.s-frage { font-family: 'Bricolage Grotesque Variable', sans-serif; font-weight: 700; font-size: 1.25rem; line-height: 1.25; margin: 0 0 1rem; }
+.s-antwort ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.6rem; }
+.s-antwort li { background: var(--bg); border-radius: 10px; padding: 0.7rem 0.9rem; display: grid; }
+.s-antwort li span { color: var(--text-leise); font-size: 0.92rem; }
+.s-fehlt { margin: 1rem 0 0; padding: 0.8rem 0.9rem; border: 2px dashed var(--akzent); border-radius: 10px; color: var(--akzent); font-weight: 700; }
+.s-hinweis { font-size: 0.82rem; color: var(--text-leise); margin: 0.6rem 0.2rem 0; }
+.s-drei { margin-top: 4rem; padding-top: 2rem; border-top: 2px solid var(--text); display: grid; gap: 2rem; grid-template-columns: 1fr; }
+@media (min-width: 800px) { .s-drei { grid-template-columns: repeat(3, 1fr); } }
+.s-drei h2 { font-size: 1.25rem; margin-bottom: 0.4rem; }
+.s-drei p { color: var(--text-leise); max-width: 34ch; }
+.s-fuss { max-width: 1200px; margin: 0 auto; padding: 0 1.5rem 2.5rem; color: var(--text-leise); font-size: 0.88rem; }
+.start button.haupt { width: 100%; }
+.s-form .feld { margin-bottom: 1rem; }
+.s-form .feld > label:first-child { margin-bottom: 0.35rem; }
+.s-form button.haupt { margin-top: 0.5rem; }
+.s-kopf .marke, .s-kopf a { margin: 0; padding: 0; line-height: 1.2; }
+.s-kopf { align-items: baseline; }

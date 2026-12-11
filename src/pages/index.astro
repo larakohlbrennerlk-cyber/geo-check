@@ -1,130 +1,88 @@
 ---
 import Base from '../layouts/Base.astro';
 ---
-<Base title="GEO-Check: Nennt die KI Ihren Betrieb?">
-  <div class="einstieg">
-    <section class="intro">
-      <h1>Nennt die KI Ihren Betrieb?</h1>
-      <p class="lead">Wir stellen ChatGPT, Gemini, Perplexity und Google die Fragen Ihrer Kundschaft und zeigen Ihnen, wer genannt wird.</p>
-      <a class="haupt-link" href="#check">Check starten</a>
-    </section>
-    <form id="check" class="formular" aria-labelledby="formtitel" novalidate>
-      <h2 id="formtitel" class="formtitel">Ihr Betrieb</h2>
-      <div class="feld">
-        <label for="code">Einladungscode</label>
-        <input id="code" name="code" autocomplete="off" required />
-        <span class="hilfe">Im Test nur mit Einladung.</span>
-      </div>
-      <div class="feld">
-        <label for="name">Name des Betriebs</label>
-        <input id="name" name="name" autocomplete="organization" required />
-      </div>
-      <div class="feld">
-        <label for="domain">Website</label>
-        <input id="domain" name="domain" inputmode="url" autocomplete="url" placeholder="beispiel.ch" />
-        <label class="haken"><input type="checkbox" id="ohne" /> Ich habe keine eigene Website</label>
-      </div>
-      <div class="zeile">
-        <div class="feld">
-          <label for="ort">Ort</label>
-          <input id="ort" name="ort" placeholder="Aesch BL" required />
-          <span class="hilfe">Mit Kantonskürzel, wenn der Name nicht eindeutig ist.</span>
-        </div>
-        <div class="feld">
-          <label for="region">Region</label>
-          <input id="region" name="region" placeholder="Birseck" />
-          <span class="hilfe">Zum Beispiel Fricktal oder Oberbaselbiet.</span>
-        </div>
-      </div>
-      <button class="neben" type="button" id="vorschlag">Vorschlag für Branche, Leistungen und Themen erstellen</button>
-      <p class="hilfe" id="vorschlag-status" role="status"></p>
-
-      <div id="schritt2" hidden>
-        <div class="zeile">
-          <div class="feld"><label for="beruf">Berufsbezeichnung (Einzahl)</label><input id="beruf" name="beruf" placeholder="Schreinerei" /></div>
-          <div class="feld"><label for="berufe">Berufsbezeichnung (Mehrzahl)</label><input id="berufe" name="berufe" placeholder="Schreinereien" /></div>
-        </div>
-        <fieldset class="feld">
-          <legend>Leistungen (1 bis 3)</legend>
-          <div class="stapel">
-            <input name="leistung" aria-label="Leistung 1" placeholder="Extensions" />
-            <input name="leistung" aria-label="Leistung 2" />
-            <input name="leistung" aria-label="Leistung 3" />
+<Base title="GEO-Check: Nennt die KI Ihren Betrieb?" start>
+  <div class="s-hero">
+    <section class="s-text">
+      <h1>Wer in der KI-Antwort steht, <em>bekommt den Anruf.</em></h1>
+      <p class="lead">Wir prüfen, ob ChatGPT, Gemini und Perplexity Ihren Betrieb nennen, wenn Kundschaft nach Ihrer Branche fragt.</p>
+      <form id="check" class="s-form" aria-labelledby="formtitel" novalidate>
+        <h2 id="formtitel" class="s-formtitel">Ihr Betrieb</h2>
+        <div class="s-gitter">
+          <div class="feld voll">
+            <label for="name">Name des Betriebs</label>
+            <input id="name" name="name" autocomplete="organization" required />
           </div>
-          <span class="hilfe">So, wie Ihre Kundschaft danach fragt.</span>
-        </fieldset>
-        <fieldset class="feld" id="themen-feld" hidden>
-          <legend>Themen, bei denen wir messen</legend>
-          <div id="themen" class="themenliste"></div>
-          <span class="hilfe">Nur im Vollcheck. Der Vorschlag stammt von einem Sprachmodell, bitte streichen Sie, was nicht zu Ihrem Betrieb passt.</span>
-        </fieldset>
-        <fieldset class="feld">
-          <legend>Umfang</legend>
-          <label class="haken"><input type="radio" name="modus" value="kurz" checked /> <span><strong>Kurzcheck</strong> mit Gemini und Perplexity, jede Frage einmal</span></label>
-          <label class="haken"><input type="radio" name="modus" value="voll" /> <span><strong>Vollcheck</strong> mit allen vier Diensten und mehreren Antworten, nur mit Voll-Code</span></label>
-        </fieldset>
-        <p class="hilfe" id="umfang"></p>
-        <p class="fehlertext" id="fehler" role="alert"></p>
-        <button class="haupt" type="submit" id="los">Check starten</button>
+          <div class="feld">
+            <label for="domain">Website</label>
+            <input id="domain" name="domain" inputmode="url" autocomplete="url" placeholder="beispiel.ch" />
+            <label class="haken"><input type="checkbox" id="ohne" /> Ich habe keine Website</label>
+          </div>
+          <div class="feld">
+            <label for="ort">Ort</label>
+            <input id="ort" name="ort" placeholder="Aesch BL" required />
+          </div>
+          <div class="feld voll">
+            <label for="code">Einladungscode</label>
+            <input id="code" name="code" autocomplete="off" required />
+          </div>
+        </div>
+        <button class="haupt" type="button" id="vorschlag">Weiter</button>
+        <p class="hilfe" id="vorschlag-status" role="status"></p>
+
+        <div id="schritt2" hidden>
+          <p class="s-zwischen">Stimmt das? Wir haben Folgendes vorgeschlagen. Sie können alles ändern.</p>
+          <div class="zeile">
+            <div class="feld"><label for="beruf">Berufsbezeichnung (Einzahl)</label><input id="beruf" name="beruf" placeholder="Schreinerei" /></div>
+            <div class="feld"><label for="berufe">Berufsbezeichnung (Mehrzahl)</label><input id="berufe" name="berufe" placeholder="Schreinereien" /></div>
+          </div>
+          <div class="feld">
+            <label for="region">Region (freiwillig)</label>
+            <input id="region" name="region" placeholder="Birseck" />
+            <span class="hilfe">Zum Beispiel Fricktal oder Oberbaselbiet.</span>
+          </div>
+          <fieldset class="feld">
+            <legend>Leistungen (1 bis 3)</legend>
+            <div class="stapel">
+              <input name="leistung" aria-label="Leistung 1" placeholder="Extensions" />
+              <input name="leistung" aria-label="Leistung 2" />
+              <input name="leistung" aria-label="Leistung 3" />
+            </div>
+            <span class="hilfe">So, wie Ihre Kundschaft danach fragt.</span>
+          </fieldset>
+          <fieldset class="feld" id="themen-feld" hidden>
+            <legend>Themen, bei denen wir messen</legend>
+            <div id="themen" class="themenliste"></div>
+            <span class="hilfe">Nur im Vollcheck. Bitte streichen Sie, was nicht zu Ihrem Betrieb passt.</span>
+          </fieldset>
+          <fieldset class="feld">
+            <legend>Umfang</legend>
+            <label class="haken"><input type="radio" name="modus" value="kurz" checked /> <span><strong>Kurzcheck</strong> mit Gemini und Perplexity</span></label>
+            <label class="haken"><input type="radio" name="modus" value="voll" /> <span><strong>Vollcheck</strong> mit allen vier Diensten, nur mit Voll-Code</span></label>
+          </fieldset>
+          <p class="hilfe" id="umfang"></p>
+          <p class="fehlertext" id="fehler" role="alert"></p>
+          <button class="haupt" type="submit" id="los">Check starten</button>
+        </div>
+      </form>
+    </section>
+    <aside class="s-bsp" aria-label="Beispiel">
+      <div class="s-antwort" role="img" aria-label="Beispiel einer KI-Antwort mit drei genannten Betrieben, Ihr Betrieb fehlt">
+        <p class="s-frage">Welche Schreinerei in Muttenz ist für Einbauschränke empfehlenswert?</p>
+        <ol>
+          <li><strong>Schreinerei Wanner</strong><span>Einbauschränke nach Mass, seit 1994.</span></li>
+          <li><strong>Holzwerk Brodbeck</strong><span>Küchen und Schränke, Offerte in drei Tagen.</span></li>
+          <li><strong>Möbel Ritter AG</strong><span>Grosse Auswahl, auch Montage.</span></li>
+        </ol>
+        <p class="s-fehlt">Ihr Betrieb steht nicht in der Antwort.</p>
       </div>
-    </form>
+      <p class="s-hinweis">Beispiel mit erfundenen Betrieben.</p>
+    </aside>
   </div>
-
-  <section class="beispiel" aria-labelledby="bsp-titel">
-    <div class="antwort" role="img" aria-label="Beispiel einer KI-Antwort mit drei genannten Betrieben, Ihr Betrieb fehlt">
-      <p class="frage">Welche Schreinerei in Muttenz ist für Einbauschränke empfehlenswert?</p>
-      <ol class="treffer">
-        <li><strong>Schreinerei Wanner</strong><span>Einbauschränke nach Mass, seit 1994 im Dorfkern.</span></li>
-        <li><strong>Holzwerk Brodbeck</strong><span>Küchen und Schränke, Offerte innert drei Tagen.</span></li>
-        <li><strong>Möbel Ritter AG</strong><span>Grosse Auswahl, auch Montage.</span></li>
-      </ol>
-      <p class="fehlt">Ihr Betrieb steht nicht in der Antwort.</p>
-      <p class="bsp-hinweis">Beispiel mit erfundenen Betrieben.</p>
-    </div>
-    <div class="beispiel-text">
-      <h2 id="bsp-titel">Wer in der Antwort steht, bekommt den Anruf</h2>
-      <p>Immer mehr Kundinnen und Kunden fragen eine KI statt Google. Die Antwort nennt oft nur zwei bis fünf Betriebe.</p>
-      <p>Der Check zeigt, ob Ihrer dazugehört. Falls nicht, steht im Bericht, wer an Ihrer Stelle genannt wird und woher die KI das hat.</p>
-    </div>
-  </section>
-
-  <section class="inhalt" aria-labelledby="inh-titel">
-    <h2 id="inh-titel">Was im Bericht steht</h2>
-    <div class="inhalt-spalten">
-      <div>
-        <h3>Die Messung</h3>
-        <ul>
-          <li>Wie oft Sie genannt werden, je Dienst, als «7 von 12 Antworten».</li>
-          <li>Welche Betriebe stattdessen genannt werden, mit Namen.</li>
-          <li>Welche Seiten die KI als Quelle nennt, zum Beispiel Verzeichnisse oder Ihre eigene Website.</li>
-        </ul>
-      </div>
-      <div>
-        <h3>Ihre Website und was Sie tun können</h3>
-        <ul>
-          <li>Befunde zu Ihrer Website, zum Beispiel ob Preise und Ort für eine KI lesbar sind.</li>
-          <li>Eine Liste von Massnahmen in der Reihenfolge, in der sie sich lohnen.</li>
-          <li>Texte und Code zum Kopieren, mit dem Hinweis «Entwurf, bitte prüfen».</li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
-  <section class="schritte" aria-labelledby="sch-titel">
-    <h2 id="sch-titel">So läuft der Check ab</h2>
-    <ol>
-      <li><span class="nr" aria-hidden="true">1</span><div><strong>Sie geben Ihren Betrieb an</strong><p>Name, Website und Ort. Wir schlagen Branche, Leistungen und Themen wie Stellen oder Online-Shop vor, Sie bestätigen.</p></div></li>
-      <li><span class="nr" aria-hidden="true">2</span><div><strong>Wir stellen die Fragen Ihrer Kundschaft</strong><p>Jede Frage mehrmals, weil die Antworten jedes Mal anders ausfallen. Das dauert einige Minuten, Sie sehen den Fortschritt.</p></div></li>
-      <li><span class="nr" aria-hidden="true">3</span><div><strong>Sie erhalten den Bericht</strong><p>Als Webseite unter einem privaten Link. Jede Empfehlung nennt, wie gut sie belegt ist.</p></div></li>
-    </ol>
-  </section>
-
-  <section class="faq" aria-labelledby="faq-titel">
-    <h2 id="faq-titel">Häufige Fragen</h2>
-    <details><summary>Was kostet der Check?</summary><p>Im Test nichts. Zugang gibt es nur mit Einladungscode.</p></details>
-    <details><summary>Wie verlässlich sind die Zahlen?</summary><p>Sie sind eine Momentaufnahme. Dieselbe Frage liefert bei einer KI nicht jedes Mal dieselbe Antwort, deshalb zeigen wir die Zahl der Antworten und die Spannweite. Die Abfragen laufen über die Schnittstellen der Dienste, die Oberflächen für Endnutzer können abweichen.</p></details>
-    <details><summary>Bringen die Empfehlungen etwas?</summary><p>Das ist nicht sicher. Die Forschung dazu ist dünn und stammt kaum aus der Schweiz. Jede Empfehlung trägt deshalb eine Marke, wie gut sie belegt ist. <a href="/methode/">Mehr zur Methode</a></p></details>
-    <details><summary>Was passiert mit meinen Daten?</summary><p>Ihre Angaben und der Bericht werden nach 30 Tagen gelöscht. Der Bericht ist nur über seinen Link erreichbar und nicht öffentlich.</p></details>
+  <section class="s-drei" aria-label="Ablauf">
+    <div><h2>Angaben</h2><p>Name, Website und Ort. Wir schlagen Branche und Leistungen vor.</p></div>
+    <div><h2>Wir fragen die KI</h2><p>Jede Kundenfrage mehrmals, weil die Antworten jedes Mal anders ausfallen.</p></div>
+    <div><h2>Ihr Bericht</h2><p>Wer genannt wird, wer nicht, und was Sie tun können. Privater Link, nach 30 Tagen gelöscht.</p></div>
   </section>
 </Base>
 
