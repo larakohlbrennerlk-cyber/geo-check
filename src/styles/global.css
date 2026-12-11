@@ -411,3 +411,7 @@ body.start ::selection { background: #f2c9c0; color: #151515; }
 .erklaer { display: grid; gap: 0.5rem; margin: 1rem 0 1.25rem; padding: 0.9rem 1.1rem; border-left: 0; border: 1px dashed #bdb9b0; border-radius: 4px; max-width: 70ch; }
 .erklaer p { margin: 0; }
 .dienst .was { font-size: 0.88rem; color: var(--text-leise); padding: 0.55rem 0.7rem; background: var(--bg); border-radius: 4px; margin: 0.4rem 0; display: block; }
+
+.start .tabelle { border-radius: 4px; box-shadow: none; border-color: #e2dfd8; }
+.start .tabelle tbody th { color: var(--text); font-weight: 500; font-size: 0.95rem; }
+.start .abschnitt h3 { margin: 1.5rem 0 0.6rem; font-size: 1rem; }

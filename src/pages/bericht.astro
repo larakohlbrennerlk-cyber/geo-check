@@ -62,6 +62,20 @@ import Base from '../layouts/Base.astro';
     return `<section class="abschnitt" id="dienste"><h2>Wie oft wirst du genannt?</h2><p>So oft nennt jeder Dienst deinen Betrieb, wenn jemand nach einem Betrieb deiner Branche in deinem Ort fragt. Jede Frage wurde mehrmals gestellt, weil die Antworten jedes Mal anders ausfallen.</p><div class="erklaer"><p><strong>Genannt</strong> heisst: Wer diesem Dienst die Frage stellt, liest deinen Betrieb in der Antwort und kann dich anrufen oder deine Website öffnen.</p><p><strong>Nicht genannt</strong> heisst: Er liest nur die Mitbewerber. Der Dienst zeigt dich nicht an einer schlechteren Stelle, sondern gar nicht.</p></div><div class="dienste">${kacheln}</div></section>`;
   }
 
+  function gefragt(k: any, fragen: any[] | undefined, b: any) {
+    if (!fragen?.length) return `<section class="abschnitt" id="fragen"><h2>Nach was gefragt wurde</h2><p class="klein">Bei diesem älteren Bericht sind die Fragetexte nicht gespeichert. Neue Messungen zeigen sie hier mit dem Ergebnis je Frage.</p></section>`;
+    const ds = Object.keys(k).filter((d) => k[d].laeufe);
+    const gruppen: [string, any[]][] = [
+      [`Fragen, wie deine Kundschaft sie stellt (ohne deinen Namen)`, fragen.filter((f) => f.art !== 'direkt' && f.art !== 'thema')],
+      [`Frage mit deinem Namen`, fragen.filter((f) => f.art === 'direkt')],
+      [`Fragen zu zusätzlichen Themen`, fragen.filter((f) => f.art === 'thema')],
+    ];
+    const zelle = (d: string, f: any) => { const v = k[d].nach_frage?.[f.id]; return v?.laeufe ? `${v.genannt} von ${v.laeufe}` : 'nicht gefragt'; };
+    const tabelle = (liste: any[]) => `<div class="scroll"><table class="tabelle"><thead><tr><th scope="col">Frage</th>${ds.map((d) => `<th scope="col" class="r">${esc(NAMEN[d] ?? d)}</th>`).join('')}</tr></thead><tbody>${liste.map((f) => `<tr><th scope="row">${esc(f.text)}</th>${ds.map((d) => `<td class="r zahl">${zelle(d, f)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    const teile = gruppen.filter(([, l]) => l.length).map(([t, l]) => `<h3>${esc(t)}</h3>${tabelle(l)}`).join('');
+    return `<section class="abschnitt" id="fragen"><h2>Nach was gefragt wurde</h2><p>Das sind die Fragen, die wir den Diensten gestellt haben. In der Tabelle steht, wie oft ${esc(b.name)} in den Antworten auf die jeweilige Frage genannt wurde (genannt von gestellt). Eine Frage wurde mehrmals gestellt, weil die Antworten bei jedem Mal etwas anders ausfallen.</p>${teile}</section>`;
+  }
+
   function nachEbene(k: any) {
     const eb = Object.fromEntries(Object.entries<any>(k).map(([d, p]) => [d, ebenenVon(p)]));
     const spalten = ['stadt', 'region', 'kanton', 'schweiz', 'direkt'].filter((s) => Object.values<any>(eb).some((e) => e[s]));
@@ -145,7 +159,7 @@ import Base from '../layouts/Base.astro';
       else {
         const r = auswerten({ bericht: d.bericht, betrieb: b, seitencheck: d.seitencheck });
         html += einschaetzungHtml(r.einschaetzung, r.massnahmen[0]?.titel ?? '') + massnahmenHtml(r.massnahmen, !!d.seitencheck && !d.seitencheck.keine_website);
-        html += konkurrenzQuellen(k) + dienste(k, b);
+        html += konkurrenzQuellen(k) + dienste(k, b) + gefragt(k, d.bericht.fragen, b);
         feinheiten = `<details class="alle-details" id="details"><summary><span>Weitere Zahlen</span><span class="klein">nach Frageart und Thema, für alle, die genauer hinschauen</span></summary>${nachEbene(k)}${themen(k, Object.fromEntries((b.themen ?? []).map((t: any) => [t.id, t.name])))}</details>`;
       }
     } else if (d.status !== 'fertig') html += '<section class="abschnitt"><div class="skelett"></div></section>';

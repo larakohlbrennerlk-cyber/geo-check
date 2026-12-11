@@ -135,7 +135,8 @@ async function fertigPruefen(id, env) {
     const fakten = Object.entries(f).filter(([, v]) => v.length).map(([k, v]) => `${k}: ${v.join(' ; ')}`).join(' || ');
     texte = await texteSchreiben(b, befunde, kon, env.ANTHROPIC_API_KEY, fakten);
   } catch (e) { texteFehler = String(e.message || e).slice(0, 200); console.error('Texte', texteFehler); }
-  const fertigerBericht = { konkurrenz_seiten: konk, texte, texte_fehler: texteFehler, drittseiten: dritt, kennzahlen: bericht(b, laeufe), fehler_laeufe: laeufe.filter((l) => l.fehler).length, kosten_usd_bekannt: laeufe.reduce((s, l) => s + (l.antwort?.kosten_usd ?? 0), 0) };
+  const gefragt = [...new Map(laeufe.map((l) => [l.frage.id, { id: l.frage.id, text: l.frage.text, art: l.frage.art, ebene: l.frage.ebene, thema: l.frage.thema ?? null }])).values()];
+  const fertigerBericht = { fragen: gefragt, konkurrenz_seiten: konk, texte, texte_fehler: texteFehler, drittseiten: dritt, kennzahlen: bericht(b, laeufe), fehler_laeufe: laeufe.filter((l) => l.fehler).length, kosten_usd_bekannt: laeufe.reduce((s, l) => s + (l.antwort?.kosten_usd ?? 0), 0) };
   await env.DB.prepare("UPDATE auftraege SET status = 'fertig', bericht = ? WHERE id = ? AND status = 'laeuft'").bind(JSON.stringify(fertigerBericht), id).run();
 }
 
