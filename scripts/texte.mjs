@@ -15,11 +15,12 @@ export async function texteSchreiben(b, befunde, konkurrenz, key) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST', signal: AbortSignal.timeout(60000),
     headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 2000, messages: [{ role: 'user', content: PROMPT(b, befunde, konkurrenz) }] }),
+    body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 8000, messages: [{ role: 'user', content: PROMPT(b, befunde, konkurrenz) }] }),
   });
   const t = await r.text(); if (!r.ok) throw new Error(`texte ${r.status} ${t.slice(0, 150)}`);
-  const s = JSON.parse(t).content.map((c) => c.text ?? '').join('');
-  const m = s.match(/\{[\s\S]*\}/); if (!m) throw new Error('texte: kein JSON');
+  const ant = JSON.parse(t);
+  const s = (ant.content ?? []).map((c) => c.text ?? '').join('');
+  const m = s.match(/\{[\s\S]*\}/); if (!m) throw new Error(`texte: kein JSON (stop ${ant.stop_reason}, Blöcke ${(ant.content ?? []).map((c) => c.type).join('/')}, Text: ${s.slice(0, 80)})`);
   const j = JSON.parse(m[0]);
   if (typeof j.eintrag !== 'string' || typeof j.ueber_uns !== 'string' || !Array.isArray(j.faq)) throw new Error('texte: Form falsch');
   return { eintrag: j.eintrag.slice(0, 900), ueber_uns: j.ueber_uns.slice(0, 1200), faq: j.faq.slice(0, 6).map((f) => ({ frage: String(f.frage).slice(0, 200), antwort: String(f.antwort).slice(0, 500) })) };

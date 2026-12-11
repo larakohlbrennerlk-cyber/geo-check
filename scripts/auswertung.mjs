@@ -15,7 +15,7 @@ async function haiku(prompt) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST', signal: AbortSignal.timeout(60000),
     headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model: process.env.GEO_HAIKU_MODELL || 'claude-haiku-5-5', max_tokens: 1500, messages: [{ role: 'user', content: prompt }] }),
+    body: JSON.stringify({ model: process.env.GEO_HAIKU_MODELL || 'claude-haiku-5-5', max_tokens: 4000, messages: [{ role: 'user', content: prompt }] }),
   });
   const t = await r.text(); if (!r.ok) throw new Error(`haiku ${r.status} ${t.slice(0, 150)}`);
   return json(JSON.parse(t).content.map((c) => c.text ?? '').join(''));
