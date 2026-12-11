@@ -388,3 +388,14 @@ body.start ::selection { background: #f2c9c0; color: #151515; }
   .s-form #vorschlag { margin-top: auto; }
   .s-form .s-gitter { margin-bottom: 1rem; }
 }
+
+/* Bericht im Stil der Startseite: weisse Bogen mit dünner Kante, eckig, Schatten */
+.start .zusammenfassung, .start .karte.checkliste, .start .dienst, .start .befund, .start .alle-details, .start .hinweis { background: #fff; border: 1px solid #e2dfd8; border-radius: 4px; box-shadow: 0 1px 2px rgb(21 21 21 / 0.08), 0 18px 36px -22px rgb(21 21 21 / 0.28); }
+.start .hinweis { box-shadow: none; background: transparent; border-style: dashed; }
+.start .zusammenfassung .kennwert { background: var(--bg); border: 0; border-radius: 4px; box-shadow: none; }
+.start .filter, .start .filter button, .start .pille, .start .m-zeile, .start .baustein { border-radius: 4px; }
+.start .pille { background: var(--akzent-hell); color: #7a1f10; }
+.start .pille.gut { background: var(--gut-hell); color: var(--gut); }
+.start .pille.mittel { background: var(--warn-hell); color: var(--warn); }
+.start .berichtkopf h1 { font-weight: 800; letter-spacing: -0.03em; font-size: clamp(2.4rem, 5vw, 3.6rem); }
+.start .abschnitt h2, .start .checkkopf h2 { font-weight: 800; }
