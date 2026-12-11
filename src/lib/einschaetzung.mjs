@@ -85,7 +85,7 @@ const STUFE_BELEG = {
 
 const LOKAL_TYPEN = /LocalBusiness|HairSalon|BeautySalon|Store|Restaurant|Physician|Dentist|Bakery|CafeOrCoffeeShop|HealthAndBeautyBusiness|HomeAndConstructionBusiness|Plumber|Electrician|Florist|ArtGallery|EntertainmentBusiness|NursingHome|LodgingBusiness/i;
 
-export function massnahmen({ kennzahlen, betrieb, seitencheck, einschaetzung, geprueft }) {
+export function massnahmen({ kennzahlen, betrieb, seitencheck, einschaetzung, geprueft, texte }) {
   const m = [];
   const s = seitencheck && !seitencheck.keine_website ? seitencheck : null;
   const seiten = s?.seiten ?? [];
@@ -173,6 +173,15 @@ export function massnahmen({ kennzahlen, betrieb, seitencheck, einschaetzung, ge
       aufwand: 'laufend, wenige Minuten pro Woche', beleg: { stufe: 'bedingt', text: `${STUFE_BELEG.bedingt}, Studie zu Restaurants (Pitenin 2026)` },
     });
   }
+  // Textentwürfe aus dem Bericht (Sprachmodell, Fakten nur aus den Angaben, Lücken als Platzhalter).
+  if (texte) {
+    const hinweis = 'Entwurf. Nur Angaben aus Ihrem Formular, alles in [BITTE ERGÄNZEN] fehlt und stammt von Ihnen. Vor dem Veröffentlichen lesen und anpassen.';
+    const d = m.find((x) => x.id === 'dritt');
+    if (d) d.baustein = { titel: 'Beschreibung für das Verzeichnis', sprache: 'text', code: texte.eintrag, hinweis };
+    const f = m.find((x) => x.id === 'faq');
+    if (f && texte.faq?.length) { f.baustein = { titel: 'Entwurf für den Fragenteil', sprache: 'text', code: texte.faq.map((x) => `${x.frage}\n${x.antwort}`).join('\n\n'), hinweis }; f.tun = 'Prüfen Sie die Antworten und ergänzen Sie die markierten Stellen. Kürzen oder streichen Sie, was nicht stimmt.'; }
+    m.push({ id: 'ueber', titel: 'Abschnitt «Über uns» mit Art, Ort und Leistungen schreiben', warum: 'Die Dienste ordnen einen Betrieb anhand dessen ein, was auf der Seite über ihn steht. Ein kurzer Abschnitt mit Art, Ort und Leistungen macht die Zuordnung eindeutig.', tun: 'Setzen Sie den Abschnitt auf die Startseite oder auf eine Seite «Über uns» und ergänzen Sie die markierten Stellen.', aufwand: 'etwa 30 Minuten', beleg: { stufe: 'hinweis', text: `${STUFE_BELEG.hinweis} (Kumar 2026)` }, baustein: { titel: 'Entwurf «Über uns»', sprache: 'text', code: texte.ueber_uns, hinweis } });
+  }
   return m;
 }
 
@@ -180,5 +189,5 @@ export function auswerten({ bericht, betrieb, seitencheck }) {
   const einschaetzung = einschaetzen(bericht.kennzahlen);
   if (betrieb.modus === 'kurz') einschaetzung.hinweise.unshift('Das ist ein Kurzcheck: Gemini und Perplexity, jede Frage einmal. ChatGPT und die Google-Übersicht fehlen, die Schwankung zwischen Läufen ist nicht sichtbar. Der Vollcheck misst gründlicher.');
   if (!betrieb.region) einschaetzung.hinweise.push('Sie haben keine Region angegeben, gemessen wurde deshalb nur mit Ihrem Ort.');
-  return { einschaetzung, massnahmen: massnahmen({ kennzahlen: bericht.kennzahlen, betrieb, seitencheck, einschaetzung, geprueft: bericht.drittseiten }) };
+  return { einschaetzung, massnahmen: massnahmen({ kennzahlen: bericht.kennzahlen, betrieb, seitencheck, einschaetzung, geprueft: bericht.drittseiten, texte: bericht.texte }) };
 }
