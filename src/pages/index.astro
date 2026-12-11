@@ -108,6 +108,15 @@ import Base from '../layouts/Base.astro';
   code.value = new URL(location.href).searchParams.get('code') || sessionStorage.getItem('geo-code') || '';
   ohne.addEventListener('change', () => { domain.disabled = ohne.checked; if (ohne.checked) domain.value = ''; });
   const g = (k: string) => String(new FormData(f).get(k) ?? '').trim();
+  // Demo-Code: füllt den erfundenen Beispiel-Salon ein, damit Vorschlag und Bericht zusammenpassen.
+  const codeFeld = f.elements.namedItem('code') as HTMLInputElement;
+  codeFeld.addEventListener('input', () => {
+    if (codeFeld.value.trim().toLowerCase() !== 'demo') return;
+    codeFeld.value = 'demo';
+    (f.elements.namedItem('name') as HTMLInputElement).value = 'Salon Lindenhof';
+    (f.elements.namedItem('domain') as HTMLInputElement).value = 'salon-lindenhof.ch';
+    (f.elements.namedItem('ort') as HTMLInputElement).value = 'Winterthur';
+  });
   const leistungsfelder = () => Array.from(f.querySelectorAll<HTMLInputElement>('input[name=leistung]'));
   const voll = () => g('modus') === 'voll';
   const gewaehlt = () => stand.themen.filter((t) => (document.getElementById(`t-${t.id}`) as HTMLInputElement | null)?.checked);
