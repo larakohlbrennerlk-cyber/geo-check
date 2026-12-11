@@ -4,7 +4,7 @@ import Base from '../layouts/Base.astro';
 <Base title="GEO-Check: Nennt die KI Ihren Betrieb?" start>
   <div class="s-hero">
     <section class="s-text">
-      <h1>Wer in der KI-Antwort steht, <em>bekommt den Anruf.</em></h1>
+      <h1>Wer in der KI-Antwort steht, <em>bekommt den Auftrag.</em></h1>
       <p class="lead">Wir prüfen, ob ChatGPT, Gemini und Perplexity Ihren Betrieb nennen, wenn Kundschaft nach Ihrer Branche fragt.</p>
       <form id="check" class="s-form" aria-labelledby="formtitel" novalidate>
         <h2 id="formtitel" class="s-formtitel">Ihr Betrieb</h2>
@@ -66,21 +66,19 @@ import Base from '../layouts/Base.astro';
         </div>
       </form>
     </section>
-    <aside class="s-bsp" aria-labelledby="warum-titel">
-      <h2 id="warum-titel" class="s-warum-titel">Warum das wichtig ist</h2>
-      <div class="s-fakt">
-        <p class="s-zahl">85,6 %</p>
-        <p>der 4’776 Cafés, Restaurants und Bars auf Bali wurden von ChatGPT, Claude, Gemini und Perplexity nie empfohlen. <a class="extern" href="https://doi.org/10.48550/arxiv.2608.07069" target="_blank" rel="noopener noreferrer">Pitenin 2026</a></p>
-      </div>
+    <aside class="s-bsp" aria-label="Warum und Vorschau">
       <div class="s-fakt">
         <p class="s-zahl">48 bis 52 %</p>
-        <p>der regionalen Anbieter und Spezialisten tauchten in rund 37’000 Abfragen kein einziges Mal auf. <a class="extern" href="https://doi.org/10.48550/arxiv.2605.27439" target="_blank" rel="noopener noreferrer">Jack et al. 2026</a></p>
+        <p>der regionalen Anbieter und Spezialisten tauchten in rund 37’000 KI-Abfragen kein einziges Mal auf. <a class="extern" href="https://doi.org/10.48550/arxiv.2605.27439" target="_blank" rel="noopener noreferrer">Jack et al. 2026</a>, Preprint ohne Begutachtung, nicht aus der Schweiz.</p>
       </div>
-      <div class="s-fakt">
-        <p class="s-zahl">58 %</p>
-        <p>tiefere Klickrate, wenn Google oben eine KI-Übersicht zeigt. Diese gibt es in der Schweiz seit März 2025. <a class="extern" href="https://ahrefs.com/de/blog/ai-overviews-klickrate/" target="_blank" rel="noopener noreferrer">Ahrefs, Dezember 2025</a></p>
+      <div class="s-vorschau" role="img" aria-label="Vorschau des Berichts mit Einschätzung, Zahlen je Dienst und Massnahmen, Beispiel mit erfundenen Zahlen">
+        <p class="s-vtitel">So sieht Ihre Auswertung aus</p>
+        <div class="s-vkopf"><strong>Schreinerei Beispiel, Muttenz</strong><span class="s-pille">Teilweise sichtbar</span></div>
+        <p class="s-vsatz">Bei Fragen ohne Ihren Namen kommt Ihr Betrieb in 9 von 24 Antworten vor.</p>
+        <div class="s-vdienste"><div><span>Gemini</span><b>58 %</b></div><div><span>Perplexity</span><b>17 %</b></div></div>
+        <ul class="s-vliste"><li><span class="s-box"></span>Preise auf der Startseite nennen<em>etwa 30 Minuten</em></li><li><span class="s-box"></span>Eintrag auf einem Verzeichnis ergänzen<em>etwa 20 Minuten</em></li></ul>
+        <p class="s-hinweis">Beispiel mit erfundenen Zahlen.</p>
       </div>
-      <p class="s-hinweis">Keine dieser Zahlen stammt aus der Schweiz. Zwei sind Preprints ohne Begutachtung, eine ist eine Auswertung eines SEO-Anbieters, überwiegend mit englischen Daten. Deshalb messen wir bei Ihrem Betrieb selbst.</p>
     </aside>
   </div>
   <section class="s-drei" aria-label="Ablauf">
