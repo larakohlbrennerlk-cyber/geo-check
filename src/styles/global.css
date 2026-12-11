@@ -358,3 +358,4 @@ body.start ::selection { background: #f2c9c0; color: #151515; }
 .s-box { width: 1.1rem; height: 1.1rem; border: 2px solid var(--text); border-radius: 5px; flex: none; }
 .s-vorschau .s-hinweis { margin: 0; }
 .s-bsp .s-vorschau .s-hinweis { border: 0; padding: 0; }
+.s-einsch { background: var(--akzent-hell); border-radius: 12px; padding: 0.9rem 1rem; display: grid; gap: 0.5rem; } .s-einsch .s-vkopf { margin: 0; } .s-einsch .s-vsatz { color: var(--text); } .s-einsch .s-pille { background: #fff; }
