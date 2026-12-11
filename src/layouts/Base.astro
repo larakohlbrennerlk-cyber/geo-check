@@ -13,14 +13,17 @@ const { title, description = 'GEO-Check: Zeigt lokalen Betrieben, ob ChatGPT, Ge
     <title>{title}</title>
   </head>
   <body>
-    <header class="kopf"><div>
-      <a class="marke" href="/">GEO-Check</a>
-      <nav aria-label="Hauptnavigation"><a href="/#check">Check starten</a><a href="/methode/">Methode</a></nav>
-    </div></header>
-    <main><slot /></main>
-    <footer class="fuss"><div>
-      <p>Test-Stand. Die Abfragen laufen über die Schnittstellen der Dienste, die Oberflächen können abweichen.</p>
-      <p>Ergebnisse werden nach 30 Tagen gelöscht.</p>
-    </div></footer>
+    <div class="huelle">
+      <aside class="schale">
+        <a class="marke" href="/">GEO-Check</a>
+        <nav class="schale-nav" aria-label="Hauptnavigation">
+          <a href="/#check" aria-current={Astro.url.pathname === '/' ? 'page' : undefined}>Check starten</a>
+          <a href="/methode/" aria-current={Astro.url.pathname.startsWith('/methode') ? 'page' : undefined}>Methode</a>
+        </nav>
+        <nav class="schale-abschnitte" id="abschnitte" aria-label="Im Bericht" hidden></nav>
+        <p class="schale-fuss">Test-Stand. Die Abfragen laufen über die Schnittstellen der Dienste, die Oberflächen können abweichen. Ergebnisse werden nach 30 Tagen gelöscht.</p>
+      </aside>
+      <main><slot /></main>
+    </div>
   </body>
 </html>

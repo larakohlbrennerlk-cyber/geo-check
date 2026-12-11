@@ -15,6 +15,10 @@ import Base from '../layouts/Base.astro';
   const EBENEN: Record<string, string> = { stadt: 'Ort', region: 'Region', kanton: 'Kanton', schweiz: 'Schweiz', direkt: 'Frage nach dem Namen' };
   const wurzel = document.getElementById('bericht')!;
   const id = new URL(location.href).searchParams.get('id') || '';
+  const DOM = /\b((?:[a-z0-9-]+\.)+(?:ch|com|de|net|org|at|info|eu|io|swiss|shop|app|co|fr|it))\b/gi;
+  const ziel = (d: string) => `https://${d.replace(/^www\./i, '')}`;
+  const link = (d: string) => `<a class="extern" href="${esc(ziel(d))}" target="_blank" rel="noopener noreferrer">${esc(d)}</a>`;
+  const verlinken = (t: unknown) => esc(t).replace(DOM, (d) => link(d));
   const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
   const prozent = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)} %` : '');
 
@@ -34,9 +38,9 @@ import Base from '../layouts/Base.astro';
     const kacheln = Object.entries<any>(k).map(([d, p]) => {
       const zusatz = [p.ohne_uebersicht ? `${p.ohne_uebersicht} Läufe ohne Übersicht` : '', p.fehler ? `${p.fehler} Läufe fehlgeschlagen` : '', p.unsicher ? `${p.unsicher} unsichere Fälle` : ''].filter(Boolean).join(', ');
       const spann = p.spannweite_je_frage ? `Je Frage zwischen ${Math.round(p.spannweite_je_frage[0] * 100)} und ${Math.round(p.spannweite_je_frage[1] * 100)} %` : '';
-      return `<div class="dienst"><span class="name">${esc(NAMEN[d] ?? d)}</span><span class="gross zahl">${p.laeufe ? `${p.genannt} von ${p.laeufe}` : 'ohne Daten'}</span><span class="klein">${p.laeufe ? `Läufe mit Nennung (${prozent(p.genannt, p.laeufe)})` : 'Keine Antwort auswertbar'}</span>${spann ? `<span class="klein">${esc(spann)}</span>` : ''}${zusatz ? `<span class="klein">${esc(zusatz)}</span>` : ''}</div>`;
+      return `<div class="dienst"><div class="kopfzeile"><span class="name">${esc(NAMEN[d] ?? d)}</span>${p.laeufe ? `<span class="pille">${p.genannt} von ${p.laeufe}</span>` : ''}</div>${p.laeufe ? `<span class="gross zahl">${prozent(p.genannt, p.laeufe)}</span>` : ''}<span class="klein">${p.laeufe ? 'der Läufe nennen Ihren Betrieb' : 'Keine Antwort auswertbar, ohne Daten'}</span>${spann ? `<span class="klein">${esc(spann)}</span>` : ''}${zusatz ? `<span class="klein">${esc(zusatz)}</span>` : ''}</div>`;
     }).join('');
-    return `<section class="abschnitt"><h2>Wie oft werden Sie genannt?</h2><p>Anteil der Läufe, in denen die Antwort Ihren Betrieb nennt. Jede Frage wurde mehrmals gestellt, weil die Antworten jedes Mal anders ausfallen.</p><div class="dienste">${kacheln}</div></section>`;
+    return `<section class="abschnitt" id="dienste"><h2>Wie oft werden Sie genannt?</h2><p>Anteil der Läufe, in denen die Antwort Ihren Betrieb nennt. Jede Frage wurde mehrmals gestellt, weil die Antworten jedes Mal anders ausfallen.</p><div class="dienste">${kacheln}</div></section>`;
   }
 
   function nachEbene(k: any) {
@@ -51,8 +55,8 @@ import Base from '../layouts/Base.astro';
     const liste = Object.values<any>(k);
     const kon = summe(liste, 'konkurrenz_top5').slice(0, 6);
     const que = summe(liste, 'quellen_top8').slice(0, 8);
-    const l = (a: any[], leer: string) => (a.length ? `<ul class="liste">${a.map(([n, c]) => `<li><span>${esc(n)}</span><span class="zahl">${c}</span></li>`).join('')}</ul>` : `<p class="leer">${leer}</p>`);
-    return `<section class="abschnitt zweispaltig"><div><h2>Wer statt Ihnen genannt wird</h2><p style="margin-bottom:1rem">Betriebe derselben Branche, die in den Antworten vorkommen. Die Zahl nennt die Läufe.</p>${l(kon, 'Keine anderen Betriebe erkannt.')}</div><div><h2>Welche Seiten die KI zitiert</h2><p style="margin-bottom:1rem">Websites, die als Quelle angegeben wurden. Die Zahl nennt die Läufe.</p>${l(que, 'Keine Quellen angegeben.')}</div></section>`;
+    const l = (a: any[], leer: string, mitLink = false) => (a.length ? `<ul class="liste">${a.map(([n, c]) => `<li><span>${mitLink ? link(String(n)) : esc(n)}</span><span class="zahl">${c}</span></li>`).join('')}</ul>` : `<p class="leer">${leer}</p>`);
+    return `<section class="abschnitt zweispaltig"><div><h2>Wer statt Ihnen genannt wird</h2><p style="margin-bottom:1rem">Betriebe derselben Branche, die in den Antworten vorkommen. Die Zahl nennt die Läufe.</p>${l(kon, 'Keine anderen Betriebe erkannt.')}</div><div><h2>Welche Seiten die KI zitiert</h2><p style="margin-bottom:1rem">Websites, die als Quelle angegeben wurden. Die Zahl nennt die Läufe.</p>${l(que, 'Keine Quellen angegeben.', true)}</div></section>`;
   }
 
   function themen(k: any, namen: Record<string, string>) {
@@ -64,8 +68,8 @@ import Base from '../layouts/Base.astro';
     const einzeln = ids.map((id) => {
       const liste = Object.values<any>(k).map((p) => p.nach_thema?.[id]).filter(Boolean);
       const kon = summe(liste, 'konkurrenz_top5').slice(0, 4), que = summe(liste, 'quellen_top8').slice(0, 5);
-      const l = (a: any[], leer: string) => (a.length ? `<ul class="liste">${a.map(([n, c]) => `<li><span>${esc(n)}</span><span class="zahl">${c}</span></li>`).join('')}</ul>` : `<p class="leer">${leer}</p>`);
-      return `<div class="thema-block"><h3>${esc(namen[id] ?? id)}</h3><div class="zweispaltig"><div><h4>Wer statt Ihnen genannt wird</h4>${l(kon, 'Keine anderen Betriebe erkannt.')}</div><div><h4>Welche Seiten zitiert werden</h4>${l(que, 'Keine Quellen angegeben.')}</div></div></div>`;
+      const l = (a: any[], leer: string, mitLink = false) => (a.length ? `<ul class="liste">${a.map(([n, c]) => `<li><span>${mitLink ? link(String(n)) : esc(n)}</span><span class="zahl">${c}</span></li>`).join('')}</ul>` : `<p class="leer">${leer}</p>`);
+      return `<div class="thema-block"><h3>${esc(namen[id] ?? id)}</h3><div class="zweispaltig"><div><h4>Wer statt Ihnen genannt wird</h4>${l(kon, 'Keine anderen Betriebe erkannt.')}</div><div><h4>Welche Seiten zitiert werden</h4>${l(que, 'Keine Quellen angegeben.', true)}</div></div></div>`;
     }).join('');
     return `<section class="abschnitt"><h2>Nach Thema</h2><p>Zu jedem Thema wurden Fragen gestellt, die Ihre Kundschaft dazu stellen könnte. Die Themen und Fragen hat ein Sprachmodell aus Ihrer Website vorgeschlagen und Sie haben sie bestätigt. Pro Frage gibt es nur zwei Läufe, die Zahlen zeigen deshalb nur eine Richtung.</p><div class="scroll"><table class="tabelle"><thead><tr><th>Thema</th>${kopf}</tr></thead><tbody>${zeilen}</tbody></table></div>${einzeln}</section>`;
   }
@@ -76,24 +80,28 @@ import Base from '../layouts/Base.astro';
     const befunde = (s.befunde ?? []).map((b: any) => `<div class="befund"><strong>${esc(b.text)}</strong><span class="marke-beleg">Beleg: ${esc(b.marke)}</span></div>`).join('') || '<div class="befund ok"><strong>Keine Befunde bei den geprüften Punkten.</strong></div>';
     const ort = (s.ortsbezug ?? []).length ? `<h3>Ortsbezug auf der Startseite</h3><ul class="liste">${s.ortsbezug.map((o: any) => `<li><span>${esc(o.name)}: ${esc(o.wert)}</span><span>${o.startseite ? 'steht in Titel, Überschrift oder Anfang' : 'fehlt dort'}</span></li>`).join('')}</ul>` : '';
     const seiten = (s.seiten ?? []).length;
-    return `<section class="abschnitt"><h2>Ihre Website</h2><p>Geprüft wurden ${seiten} Seite${seiten === 1 ? '' : 'n'} aus der Sitemap (${esc(s.sitemap ?? 'keine Angabe')}). Jeder Befund nennt, wie gut die Empfehlung belegt ist. Die meisten Belege stammen aus Studien ohne Begutachtung, keine aus der Schweiz.</p>${befunde}${ort}</section>`;
+    return `<section class="abschnitt" id="website"><h2>Ihre Website</h2><p>Geprüft wurden ${seiten} Seite${seiten === 1 ? '' : 'n'} aus der Sitemap (${esc(s.sitemap ?? 'keine Angabe')}). Jeder Befund nennt, wie gut die Empfehlung belegt ist. Die meisten Belege stammen aus Studien ohne Begutachtung, keine aus der Schweiz.</p>${befunde}${ort}</section>`;
   }
 
-  function einschaetzungHtml(e: any) {
+  function einschaetzungHtml(e: any, erste: string) {
     const wort = e.stufe ? e.stufe.wort : 'Noch keine Einschätzung';
     const kurz = e.stufe ? e.stufe.kurz : 'Es liegen zu wenige auswertbare Antworten vor.';
-    const saetze = e.saetze.map((x: string) => `<p>${esc(x)}</p>`).join('');
-    const hinweise = e.hinweise.length ? `<ul class="notizen">${e.hinweise.map((h: string) => `<li>${esc(h)}</li>`).join('')}</ul>` : '';
-    return `<section class="abschnitt einschaetzung" aria-labelledby="es-titel"><h2 id="es-titel">Was das Ergebnis heisst</h2><p class="urteil">${esc(wort)}</p><p class="urteil-kurz">${esc(kurz)}</p><div class="saetze">${saetze}</div>${hinweise}<p class="klein-hinweis">Die Einteilung ist unsere eigene und kein geprüfter Messwert. Die Zahlen sind eine Momentaufnahme.</p></section>`;
+    const klasse = !e.stufe ? '' : e.rate >= 0.7 ? 'gut' : e.rate >= 0.35 ? 'mittel' : 'schwach';
+    const saetze = [kurz, ...e.saetze].map((x: string) => `<p>${esc(x)}</p>`).join('');
+    const hinweise = e.hinweise.length ? `<ul class="notizen">${e.hinweise.map((h: string) => `<li>${verlinken(h)}</li>`).join('')}</ul>` : '';
+    const werte = e.stufe ? `<div class="kennwert"><span>Ihr Betrieb wird genannt</span><strong class="zahl">${e.genannt} von ${e.laeufe} Läufen (${prozent(e.genannt, e.laeufe)})</strong></div>` : '';
+    const zuerst = erste ? `<div class="kennwert"><span>Als Erstes</span><strong>${esc(erste)}</strong></div>` : '';
+    return `<section class="abschnitt einschaetzung" id="einschaetzung" aria-labelledby="es-titel"><div class="zusammenfassung"><div><h2 id="es-titel">Was das Ergebnis heisst <span class="pille ${klasse}">${esc(wort)}</span></h2><div class="saetze">${saetze}</div>${hinweise}<p class="klein-hinweis" style="margin-top:0.9rem">Die Einteilung ist unsere eigene und kein geprüfter Messwert. Die Zahlen sind eine Momentaufnahme.</p></div><div class="kennwerte">${werte}${zuerst}</div></div></section>`;
   }
 
+  const kurzSatz = (t: string) => { const m = t.match(/^.{40,150}?[.!?](\s|$)/); return m ? m[0].trim() : t.slice(0, 140); };
   function massnahmenHtml(m: any[], hatWebsite: boolean) {
-    if (!m.length) return `<section class="abschnitt" aria-labelledby="ma-titel"><h2 id="ma-titel">Was Sie tun können</h2><p>${hatWebsite ? 'Bei den geprüften Punkten haben wir nichts gefunden, das wir empfehlen würden.' : 'Ohne Website-Angabe können wir keine Massnahmen für die Seite ableiten.'}</p></section>`;
+    if (!m.length) return `<section class="abschnitt" id="massnahmen" aria-labelledby="ma-titel"><h2 id="ma-titel">Was Sie tun können</h2><p style="margin-top:0.75rem">${hatWebsite ? 'Bei den geprüften Punkten haben wir nichts gefunden, das wir empfehlen würden.' : 'Ohne Website-Angabe können wir keine Massnahmen für die Seite ableiten.'}</p></section>`;
     const zeilen = m.map((x, i) => {
       const baustein = x.baustein ? `<details class="baustein"><summary>${esc(x.baustein.titel)} zum Kopieren</summary><p class="hilfe">${esc(x.baustein.hinweis)}</p><pre class="mono"><code>${esc(x.baustein.code)}</code></pre><button type="button" class="neben kopieren">Kopieren</button></details>` : '';
-      return `<li class="massnahme"><span class="nr" aria-hidden="true">${i + 1}</span><div><h3>${esc(x.titel)}</h3><p class="warum">${esc(x.warum)}</p><p class="tun">${esc(x.tun)}</p><p class="meta-zeile"><span><strong>Aufwand:</strong> ${esc(x.aufwand)}</span><span><strong>Beleg:</strong> ${esc(x.beleg.text)}</span></p>${baustein}</div></li>`;
+      return `<li class="m-zeile" data-id="${esc(x.id)}"><input type="checkbox" class="m-haken" aria-label="Erledigt: ${esc(x.titel)}"><details><summary><span class="m-titel">${esc(x.titel)}</span><span class="pille">${esc(x.aufwand)}</span><span class="m-pfeil" aria-hidden="true"></span><span class="m-sub">${esc(kurzSatz(x.warum))}</span></summary><div class="m-inhalt"><p class="warum">${verlinken(x.warum)}</p><p class="tun">${verlinken(x.tun)}</p><p class="meta-zeile"><span><strong>Beleg:</strong> ${esc(x.beleg.text)}</span></p>${baustein}</div></details></li>`;
     }).join('');
-    return `<section class="abschnitt" aria-labelledby="ma-titel"><h2 id="ma-titel">Was Sie tun können</h2><p>Die Reihenfolge richtet sich zuerst nach dem, was in diesem Check auffiel, dann nach der Stärke der Belege. Ob eine Massnahme Ihre Nennung erhöht, ist für keine davon gesichert.</p><ol class="massnahmen">${zeilen}</ol></section>`;
+    return `<section class="abschnitt" id="massnahmen" aria-labelledby="ma-titel"><div class="karte checkliste"><div class="checkkopf"><div><h2 id="ma-titel">Was Sie tun können</h2><p id="ma-stand">Die Reihenfolge richtet sich nach dem, was im Check auffiel, dann nach der Stärke der Belege. Ob eine Massnahme Ihre Nennung erhöht, ist für keine gesichert.</p></div><div class="filter" role="group" aria-label="Filter"><button type="button" data-f="alle" aria-pressed="true">Alle</button><button type="button" data-f="offen" aria-pressed="false">Offen</button><button type="button" data-f="erledigt" aria-pressed="false">Erledigt</button></div></div><div class="fortschrittsband" aria-hidden="true"><i></i></div><ol>${zeilen}</ol></div></section>`;
   }
 
   const grenzen = `<section class="abschnitt"><div class="hinweis"><h3>So lesen Sie diesen Bericht</h3><p style="margin-top:0.5rem">Die Zahlen zeigen, was die Dienste bei diesen Fragen an diesem Tag geantwortet haben. Nach einer Änderung auf Ihrer Website ist eine bessere Nennung möglich, aber nicht garantiert. Die Auswertung der Antworten übernimmt ein Sprachmodell, deshalb können einzelne Fälle falsch zugeordnet sein.</p></div></section>`;
@@ -102,7 +110,7 @@ import Base from '../layouts/Base.astro';
     const b = d.betrieb;
     const ort = [b.ort, b.region && `Region ${b.region}`].filter(Boolean).join(', ');
     const datum = new Date(d.erstellt).toLocaleDateString('de-CH', { day: 'numeric', month: 'long', year: 'numeric' });
-    let html = `<header class="berichtkopf"><h1>${esc(b.name)}</h1><p class="meta">${b.domain ? `${esc(b.domain)}, ` : ''}${esc(ort)}. Gemessen am ${esc(datum)}.</p>`;
+    let html = `<header class="berichtkopf"><p class="krume">GEO-Check &gt; Bericht</p><h1>${esc(b.name)}</h1><p class="meta">${b.domain ? `${link(b.domain)}, ` : ''}${esc(ort)}. Gemessen am ${esc(datum)}.</p>`;
     if (d.status !== 'fertig') {
       const p = d.fortschritt; const anteil = p.erwartet ? p.fertig / p.erwartet : 0;
       html += `<div class="stand"><strong>Die Messung läuft</strong><span class="klein">${p.fertig} von ${p.erwartet} Abfragen erledigt. Das dauert einige Minuten, Sie können die Seite offen lassen oder später über denselben Link zurückkehren.</span><div class="fortschritt" style="transform:scaleX(${anteil.toFixed(3)})" role="progressbar" aria-valuenow="${Math.round(anteil * 100)}" aria-valuemin="0" aria-valuemax="100" aria-label="Fortschritt"></div></div>`;
@@ -114,8 +122,8 @@ import Base from '../layouts/Base.astro';
       if (alleLeer) html += `<section class="abschnitt"><div class="befund" style="border-left-color:var(--fehler)"><strong>Keine Antwort der Dienste auswertbar.</strong><span class="marke-beleg">${d.bericht.fehler_laeufe} Läufe sind fehlgeschlagen. Das ist ein technischer Fehler, kein Ergebnis über Ihren Betrieb.</span></div></section>`;
       else {
         const r = auswerten({ bericht: d.bericht, betrieb: b, seitencheck: d.seitencheck });
-        html += einschaetzungHtml(r.einschaetzung) + massnahmenHtml(r.massnahmen, !!d.seitencheck && !d.seitencheck.keine_website);
-        html += `<div class="details-kopf"><h2>Die Details</h2><p>Für alle, die genauer hinschauen wollen: die Messung nach Dienst, Ebene und Thema, die genannte Konkurrenz und der Seitencheck.</p></div>`;
+        html += einschaetzungHtml(r.einschaetzung, r.massnahmen[0]?.titel ?? '') + massnahmenHtml(r.massnahmen, !!d.seitencheck && !d.seitencheck.keine_website);
+        html += `<div class="details-kopf" id="details"><h2>Die Details</h2><p>Für alle, die genauer hinschauen wollen: die Messung nach Dienst, Ebene und Thema, die genannte Konkurrenz und der Seitencheck.</p></div>`;
         html += dienste(k) + nachEbene(k) + themen(k, Object.fromEntries((b.themen ?? []).map((t: any) => [t.id, t.name]))) + konkurrenzQuellen(k);
       }
     } else if (d.status !== 'fertig') html += '<section class="abschnitt"><div class="skelett"></div></section>';
@@ -126,7 +134,47 @@ import Base from '../layouts/Base.astro';
       try { await navigator.clipboard.writeText(text); bt.textContent = 'Kopiert'; } catch { bt.textContent = 'Bitte von Hand markieren'; }
       setTimeout(() => { bt.textContent = 'Kopieren'; }, 2500);
     }));
+    checkliste(id);
+    seitenleiste();
     document.title = `Bericht ${b.name} | GEO-Check`;
+  }
+
+  function checkliste(auftrag: string) {
+    const zeilen = [...wurzel.querySelectorAll<HTMLElement>('.m-zeile')];
+    if (!zeilen.length) return;
+    const key = `geo-erledigt-${auftrag}`;
+    let erledigt: string[] = [];
+    try { erledigt = JSON.parse(localStorage.getItem(key) || '[]'); } catch { /* ohne Speicher weiter */ }
+    let filter = 'alle';
+    const aktualisieren = () => {
+      const n = zeilen.filter((z) => z.querySelector<HTMLInputElement>('.m-haken')!.checked).length;
+      wurzel.querySelector<HTMLElement>('.fortschrittsband')!.style.setProperty('--anteil', String(n / zeilen.length));
+      zeilen.forEach((z) => { const e = z.querySelector<HTMLInputElement>('.m-haken')!.checked; z.hidden = (filter === 'offen' && e) || (filter === 'erledigt' && !e); });
+    };
+    zeilen.forEach((z) => {
+      const box = z.querySelector<HTMLInputElement>('.m-haken')!;
+      box.checked = erledigt.includes(z.dataset.id || '');
+      box.addEventListener('change', () => {
+        erledigt = zeilen.filter((q) => q.querySelector<HTMLInputElement>('.m-haken')!.checked).map((q) => q.dataset.id || '');
+        try { localStorage.setItem(key, JSON.stringify(erledigt)); } catch { /* ohne Speicher weiter */ }
+        aktualisieren();
+      });
+    });
+    wurzel.querySelectorAll<HTMLButtonElement>('.filter button').forEach((bt) => bt.addEventListener('click', () => {
+      filter = bt.dataset.f || 'alle';
+      wurzel.querySelectorAll<HTMLButtonElement>('.filter button').forEach((o) => o.setAttribute('aria-pressed', String(o === bt)));
+      aktualisieren();
+    }));
+    aktualisieren();
+  }
+
+  function seitenleiste() {
+    const nav = document.getElementById('abschnitte');
+    if (!nav) return;
+    const eintraege: [string, string][] = [['einschaetzung', 'Einschätzung'], ['massnahmen', 'Massnahmen'], ['dienste', 'Messung'], ['website', 'Ihre Website'], ['details', 'Details']];
+    const da = eintraege.filter(([i]) => document.getElementById(i));
+    nav.innerHTML = da.map(([i, t]) => `<a href="#${i}">${t}</a>`).join('');
+    nav.hidden = !da.length;
   }
 
   async function laden() {
