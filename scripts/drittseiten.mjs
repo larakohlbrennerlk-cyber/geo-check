@@ -2,6 +2,7 @@
 import { norm, host } from './auswertung.mjs';
 
 const KEINE = /^(google|bing|facebook|instagram|youtube|tiktok|linkedin|pinterest|x|twitter|vertexaisearch|wikipedia)$/;
+const flach = (s) => String(s || '').toLowerCase().replace(/ö|oe/g, 'o').replace(/ä|ae/g, 'a').replace(/ü|ue/g, 'u').replace(/é|è|ê/g, 'e').replace(/[^a-z0-9]/g, '');
 const strip = (u) => (u || '').replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '');
 
 async function seitentext(url) {
@@ -18,13 +19,17 @@ export async function drittseitenPruefen(b, laeufe, max = 6) {
   const eigen = strip(b.domain || '');
   const eigenKern = norm(eigen.split('.')[0]).replace(/ /g, '');
   const konkurrenz = new Set(laeufe.flatMap((l) => (l.ausw?.firmen ?? []).filter((f) => !f.ist_ziel && f.gleiche_branche !== false).map((f) => norm(f.name).replace(/ /g, ''))));
+  // Websites von Mitbewerbern sind keine Verzeichnisse, auf denen man sich eintragen kann: nach Domain und nach Namensanfang (Mövenpick, moevenpick-wein.com) aussortieren.
+  const konkDomains = new Set(laeufe.flatMap((l) => (l.ausw?.firmen ?? []).filter((f) => !f.ist_ziel && f.gleiche_branche !== false && f.domain).map((f) => strip(f.domain).toLowerCase())));
+  const konkFlach = [...new Set(laeufe.flatMap((l) => (l.ausw?.firmen ?? []).filter((f) => !f.ist_ziel && f.gleiche_branche !== false).map((f) => flach(f.name))))];
+  const istMitbewerber = (h) => { const w = flach(h.split('.')[0].split(/[-_]/)[0]); return konkDomains.has(h.toLowerCase()) || (w.length >= 5 && konkFlach.some((k) => k.startsWith(w))); };
   const dom = new Map();
   laeufe.forEach((l, i) => {
     for (const q of l.antwort?.quellen ?? []) {
       const h = (q.domain || host(q.url) || '').replace(/^www\./, '');
       if (!h) continue;
       const kern = norm(h.split('.')[0]).replace(/ /g, '');
-      if (!kern || kern === eigenKern || KEINE.test(kern) || (kern.length >= 4 && [...konkurrenz].some((k) => k.includes(kern)))) continue;
+      if (!kern || kern === eigenKern || istMitbewerber(h) || KEINE.test(kern) || (kern.length >= 4 && [...konkurrenz].some((k) => k.includes(kern)))) continue;
       const e = dom.get(h) ?? { domain: h, laeufe: new Set(), dienste: new Set(), urls: new Set() };
       e.laeufe.add(i); e.dienste.add(l.dienst); if (q.url && q.url.startsWith('http')) e.urls.add(q.url);
       dom.set(h, e);

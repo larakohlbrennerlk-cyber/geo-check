@@ -237,7 +237,7 @@ import Base from '../layouts/Base.astro';
   }
 
   async function laden() {
-    if (!/^[a-f0-9]{32}$/.test(id)) { wurzel.innerHTML = '<h1>Kein Bericht gefunden</h1><p class="leer">Der Link ist unvollständig. Bitte öffne den Bericht über den Link, den Sie erhalten haben.</p>'; return; }
+    if (!/^[a-f0-9]{32}$/.test(id)) { wurzel.innerHTML = '<h1>Kein Bericht gefunden</h1><p class="leer">Der Link ist unvollständig. Bitte öffne den Bericht über den Link, den du erhalten hast.</p>'; return; }
     try {
       const r = await fetch(`${API}/api/auftrag/${id}`);
       const d = await r.json();

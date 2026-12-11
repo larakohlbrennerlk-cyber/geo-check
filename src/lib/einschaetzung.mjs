@@ -127,7 +127,7 @@ export function massnahmen({ kennzahlen, betrieb, seitencheck, einschaetzung, ge
   const steht = (geprueft ?? []).filter((g) => g.betrieb_dort === 'genannt').slice(0, 3);
   if (fehlt.length) m.push({
     id: 'dritt', titel: `Auf ${wortliste(fehlt.map((g) => g.domain))} fehlt dein Betrieb`,
-    warum: `Diese Seiten wurden in den Antworten zitiert (${wortliste(fehlt.map((g) => `${g.domain}: ${g.laeufe} Antworten`))}) und nennen andere Betriebe deiner Branche, deinen aber nicht.${steht.length ? ` Auf ${wortliste(steht.map((g) => g.domain))} stehen Sie.` : ''}`,
+    warum: `Diese Seiten wurden in den Antworten zitiert (${wortliste(fehlt.map((g) => `${g.domain}: ${g.laeufe} Antworten`))}) und nennen andere Betriebe deiner Branche, deinen aber nicht.${steht.length ? ` Auf ${wortliste(steht.map((g) => g.domain))} stehst du.` : ''}`,
     tun: `Lege dort einen Eintrag an oder bitte um Aufnahme, mit Name, Ort, Leistungen und Preisen gleich wie auf deiner Website.${fehlt[0].url && !/vertexaisearch/.test(fehlt[0].url) ? ` Zitiert wurde zum Beispiel ${fehlt[0].url}.` : ''} Prüfe kurz von Hand, ob der Eintrag nicht unter anderem Namen läuft. Ein Eintrag allein garantiert keine Nennung.`,
     aufwand: 'ein bis zwei Stunden', beleg: { stufe: 'hinweis', text: `${STUFE_BELEG.hinweis} (Chen 2025, Kumar 2026)` },
   });
@@ -169,7 +169,7 @@ export function massnahmen({ kennzahlen, betrieb, seitencheck, einschaetzung, ge
     if (!seiten.some((x) => x.bewertungen_im_text || x.bewertung_schema)) m.push({
       id: 'bewertungen', titel: 'Bewertungen sammeln und auf der Seite zeigen',
       warum: 'Auf den geprüften Seiten stehen keine Kundenstimmen. Eine Studie zu Restaurants fand einen Zusammenhang zwischen der Zahl der Bewertungen und der Aufnahme in KI-Empfehlungen.',
-      tun: 'Bitte zufriedene Kundschaft um eine Bewertung bei Google und zeigen Sie einige Stimmen auf deiner Website.',
+      tun: 'Bitte zufriedene Kundschaft um eine Bewertung bei Google und zeige einige Stimmen auf deiner Website.',
       aufwand: 'laufend, wenige Minuten pro Woche', beleg: { stufe: 'bedingt', text: `${STUFE_BELEG.bedingt}, Studie zu Restaurants (Pitenin 2026)` },
     });
   }
