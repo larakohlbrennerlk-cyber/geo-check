@@ -85,7 +85,7 @@ const STUFE_BELEG = {
 
 const LOKAL_TYPEN = /LocalBusiness|HairSalon|BeautySalon|Store|Restaurant|Physician|Dentist|Bakery|CafeOrCoffeeShop|HealthAndBeautyBusiness|HomeAndConstructionBusiness|Plumber|Electrician|Florist|ArtGallery|EntertainmentBusiness|NursingHome|LodgingBusiness/i;
 
-export function massnahmen({ kennzahlen, betrieb, seitencheck, einschaetzung }) {
+export function massnahmen({ kennzahlen, betrieb, seitencheck, einschaetzung, geprueft }) {
   const m = [];
   const s = seitencheck && !seitencheck.keine_website ? seitencheck : null;
   const seiten = s?.seiten ?? [];
@@ -122,7 +122,16 @@ export function massnahmen({ kennzahlen, betrieb, seitencheck, einschaetzung }) 
   }
 
   const dritt = drittseiten(kennzahlen, betrieb, (einschaetzung?.konkurrenz ?? []).map(([n]) => n), einschaetzung?.laeufe);
-  if (dritt.length) m.push({
+  const mind = Math.max(3, Math.round(0.1 * (einschaetzung?.laeufe || 0)));
+  const fehlt = (geprueft ?? []).filter((g) => g.betrieb_dort === 'nicht genannt' && g.laeufe >= mind).slice(0, 3);
+  const steht = (geprueft ?? []).filter((g) => g.betrieb_dort === 'genannt').slice(0, 3);
+  if (fehlt.length) m.push({
+    id: 'dritt', titel: `Auf ${wortliste(fehlt.map((g) => g.domain))} fehlt Ihr Betrieb`,
+    warum: `Diese Seiten wurden in den Antworten zitiert (${wortliste(fehlt.map((g) => `${g.domain}: ${g.laeufe} Läufe`))}) und nennen andere Betriebe Ihrer Branche, Ihren aber nicht.${steht.length ? ` Auf ${wortliste(steht.map((g) => g.domain))} stehen Sie.` : ''}`,
+    tun: `Legen Sie dort einen Eintrag an oder bitten Sie um Aufnahme, mit Name, Ort, Leistungen und Preisen gleich wie auf Ihrer Website.${fehlt[0].url && !/vertexaisearch/.test(fehlt[0].url) ? ` Zitiert wurde zum Beispiel ${fehlt[0].url}.` : ''} Prüfen Sie kurz von Hand, ob der Eintrag nicht unter anderem Namen läuft. Ein Eintrag allein garantiert keine Nennung.`,
+    aufwand: 'ein bis zwei Stunden', beleg: { stufe: 'hinweis', text: `${STUFE_BELEG.hinweis} (Chen 2025, Kumar 2026)` },
+  });
+  else if (!geprueft?.length && dritt.length) m.push({
     id: 'dritt', titel: `Eintrag bei ${wortliste(dritt.map(([d]) => d))} prüfen`,
     warum: `Die Dienste zitieren ${wortliste(dritt.map(([d, n]) => `${d} (${n} Läufe)`))}. Wir haben nicht geprüft, ob Ihr Betrieb dort steht.`,
     tun: 'Suchen Sie Ihren Betrieb auf diesen Seiten. Fehlt er oder sind die Angaben veraltet, ergänzen Sie Name, Ort, Leistungen und Preise gleich wie auf Ihrer Website. Ein Eintrag allein garantiert keine Nennung.',
@@ -171,5 +180,5 @@ export function auswerten({ bericht, betrieb, seitencheck }) {
   const einschaetzung = einschaetzen(bericht.kennzahlen);
   if (betrieb.modus === 'kurz') einschaetzung.hinweise.unshift('Das ist ein Kurzcheck: Gemini und Perplexity, jede Frage einmal. ChatGPT und die Google-Übersicht fehlen, die Schwankung zwischen Läufen ist nicht sichtbar. Der Vollcheck misst gründlicher.');
   if (!betrieb.region) einschaetzung.hinweise.push('Sie haben keine Region angegeben, gemessen wurde deshalb nur mit Ihrem Ort.');
-  return { einschaetzung, massnahmen: massnahmen({ kennzahlen: bericht.kennzahlen, betrieb, seitencheck, einschaetzung }) };
+  return { einschaetzung, massnahmen: massnahmen({ kennzahlen: bericht.kennzahlen, betrieb, seitencheck, einschaetzung, geprueft: bericht.drittseiten }) };
 }

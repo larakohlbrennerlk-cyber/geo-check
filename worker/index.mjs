@@ -3,6 +3,7 @@ import { fragenset } from '../scripts/fragen.mjs';
 import { DIENSTE } from '../scripts/dienste.mjs';
 import { auswerten, bericht } from '../scripts/auswertung.mjs';
 import { seitencheck } from '../scripts/seitencheck.mjs';
+import { drittseitenPruefen } from '../scripts/drittseiten.mjs';
 import { vorschlag, themenBereinigen } from '../scripts/vorschlag.mjs';
 import { hinweisFuer } from '../scripts/themen.mjs';
 
@@ -119,7 +120,9 @@ async function fertigPruefen(id, env) {
   const b = JSON.parse(a.betrieb);
   const { results } = await env.DB.prepare('SELECT dienst, frage, antwort, ausw, fehler FROM laeufe WHERE auftrag_id = ?').bind(id).all();
   const laeufe = results.map((r) => ({ dienst: r.dienst, frage: JSON.parse(r.frage), antwort: r.antwort ? JSON.parse(r.antwort) : null, ausw: r.ausw ? JSON.parse(r.ausw) : null, fehler: r.fehler }));
-  const fertigerBericht = { kennzahlen: bericht(b, laeufe), fehler_laeufe: laeufe.filter((l) => l.fehler).length, kosten_usd_bekannt: laeufe.reduce((s, l) => s + (l.antwort?.kosten_usd ?? 0), 0) };
+  let dritt = [];
+  try { dritt = await drittseitenPruefen(b, laeufe); } catch (e) { console.error('Drittseiten', String(e.message || e)); }
+  const fertigerBericht = { drittseiten: dritt, kennzahlen: bericht(b, laeufe), fehler_laeufe: laeufe.filter((l) => l.fehler).length, kosten_usd_bekannt: laeufe.reduce((s, l) => s + (l.antwort?.kosten_usd ?? 0), 0) };
   await env.DB.prepare("UPDATE auftraege SET status = 'fertig', bericht = ? WHERE id = ? AND status = 'laeuft'").bind(JSON.stringify(fertigerBericht), id).run();
 }
 
