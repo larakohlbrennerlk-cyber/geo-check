@@ -11,6 +11,12 @@ import Base from '../layouts/Base.astro';
 <script>
   import { auswerten } from '../lib/einschaetzung.mjs';
   const API = 'https://geo-check-api.lara-kohlbrenner-lk.workers.dev';
+  const WAS: Record<string, string> = {
+    openai: 'ChatGPT ist der KI-Assistent von OpenAI. Viele Leute stellen ihm Fragen, die sie früher bei Google gestellt haben.',
+    gemini: 'Gemini ist der KI-Assistent von Google. Man schreibt ihm eine Frage und bekommt eine ausformulierte Antwort mit Empfehlungen.',
+    perplexity: 'Perplexity ist eine KI-Suchmaschine. Sie beantwortet eine Frage in ganzen Sätzen und gibt die Websites an, aus denen sie das hat.',
+    google_ki: 'Die Google-KI-Übersicht ist der Antworttext, den Google bei manchen Suchen ganz oben über den Treffern zeigt.',
+  };
   const NAMEN: Record<string, string> = { openai: 'ChatGPT', gemini: 'Gemini', perplexity: 'Perplexity', google_ki: 'Google-KI-Übersicht' };
   const EBENEN: Record<string, string> = { stadt: 'Ort', region: 'Region', kanton: 'Kanton', schweiz: 'Schweiz', direkt: 'Frage nach dem Namen' };
   const wurzel = document.getElementById('bericht')!;
@@ -51,9 +57,9 @@ import Base from '../layouts/Base.astro';
       const was = `${b.berufe || 'Betriebe'} in ${b.ort}`;
       const kopf = `<div class="kopfzeile"><span class="name">${esc(NAMEN[d] ?? d)}</span>${nL ? `<span class="pille">${nG} von ${nL}</span>` : ''}</div>`;
       if (!p.laeufe) return `<div class="dienst">${kopf}<span class="klein">Keine Antwort auswertbar, deshalb keine Zahl.</span>${zusatz ? `<span class="klein">${esc(zusatz)}</span>` : ''}</div>`;
-      return `<div class="dienst">${kopf}<span class="gross zahl">${prozent(nG, nL)}</span><span class="klein"><strong>${esc(NAMEN[d] ?? d)}</strong> nennt ${esc(b.name)}, wenn nach «${esc(was)}» gefragt wird, ohne dass dein Name fällt: in ${nG} von ${nL} Antworten.</span>${dir.laeufe ? `<span class="klein">Mit deinem Namen in der Frage: ${dir.genannt} von ${dir.laeufe}.</span>` : ''}${zusatz ? `<span class="klein">${esc(zusatz)}</span>` : ''}</div>`;
+      return `<div class="dienst">${kopf}<span class="gross zahl">${prozent(nG, nL)}</span><span class="was">${esc(WAS[d] ?? '')}</span><span class="klein"><strong>${esc(NAMEN[d] ?? d)}</strong> nennt ${esc(b.name)}, wenn nach «${esc(was)}» gefragt wird, ohne dass dein Name fällt: in ${nG} von ${nL} Antworten.</span>${dir.laeufe ? `<span class="klein">Mit deinem Namen in der Frage: ${dir.genannt} von ${dir.laeufe}.</span>` : ''}${zusatz ? `<span class="klein">${esc(zusatz)}</span>` : ''}</div>`;
     }).join('');
-    return `<section class="abschnitt" id="dienste"><h2>Wie oft wirst du genannt?</h2><p>So oft nennt jeder Dienst deinen Betrieb, wenn jemand nach einem Betrieb deiner Branche in deinem Ort fragt. Jede Frage wurde mehrmals gestellt, weil die Antworten jedes Mal anders ausfallen.</p><div class="dienste">${kacheln}</div></section>`;
+    return `<section class="abschnitt" id="dienste"><h2>Wie oft wirst du genannt?</h2><p>So oft nennt jeder Dienst deinen Betrieb, wenn jemand nach einem Betrieb deiner Branche in deinem Ort fragt. Jede Frage wurde mehrmals gestellt, weil die Antworten jedes Mal anders ausfallen.</p><div class="erklaer"><p><strong>Genannt</strong> heisst: Wer diesem Dienst die Frage stellt, liest deinen Betrieb in der Antwort und kann dich anrufen oder deine Website öffnen.</p><p><strong>Nicht genannt</strong> heisst: Er liest nur die Mitbewerber. Der Dienst zeigt dich nicht an einer schlechteren Stelle, sondern gar nicht.</p></div><div class="dienste">${kacheln}</div></section>`;
   }
 
   function nachEbene(k: any) {
