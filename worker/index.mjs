@@ -10,7 +10,7 @@ const TAGE_SPEICHERUNG = 30;
 // Kurzcheck: zwei günstige Dienste, jede Frage einmal, keine Themen. Vollcheck: alle Dienste, mehrere Läufe, nur mit Voll-Code.
 const KURZ_DIENSTE = ['gemini', 'perplexity'];
 // Grobe Schätzung je Auftrag in USD (Gemini-Preis nicht hinterlegt, Werte aus den Messungen vom 10. und 11.12.2026).
-const SCHAETZUNG_USD = { kurz: 0.5, voll: 5 };
+const SCHAETZUNG_USD = { kurz: 0.5, voll: 1.5 };
 const GEMINI_ERSATZ_USD = 0.01;
 const DROSSEL_VOLL = { openai: 2, google_ki: 1 };
 
@@ -108,8 +108,9 @@ async function stand(id, env) {
     fortschritt: { fertig: a.fertig, erwartet: a.erwartet }, seitencheck: a.seitencheck ? JSON.parse(a.seitencheck) : null, bericht: a.bericht ? JSON.parse(a.bericht) : null, fehler: a.fehler }, 200, cors(env));
 }
 
-async function mitWiederholung(fn, n = 2) {
-  for (let i = 0; ; i++) { try { return await fn(); } catch (e) { if (i >= n) throw e; await new Promise((r) => setTimeout(r, 1500 * (i + 1))); } }
+async function mitWiederholung(fn, n = 3) {
+  // Bei Ratenlimit (429) länger warten, sonst kurz.
+  for (let i = 0; ; i++) { try { return await fn(); } catch (e) { if (i >= n) throw e; const grenze = /^429/.test(String(e.message)); await new Promise((r) => setTimeout(r, (grenze ? 8000 : 1500) * (i + 1))); } }
 }
 
 async function fertigPruefen(id, env) {
