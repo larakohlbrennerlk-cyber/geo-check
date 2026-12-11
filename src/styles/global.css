@@ -337,3 +337,8 @@ body.start ::selection { background: #f2c9c0; color: #151515; }
 .s-form button.haupt { margin-top: 0.5rem; }
 .s-kopf .marke, .s-kopf a { margin: 0; padding: 0; line-height: 1.2; }
 .s-kopf { align-items: baseline; }
+.s-warum-titel { font-size: 1.3rem; margin-bottom: 0.5rem; }
+.s-fakt { padding: 1.25rem 0; border-top: 2px solid var(--text); display: grid; gap: 0.35rem; }
+.s-fakt p { margin: 0; color: var(--text-leise); max-width: 40ch; }
+.s-fakt .s-zahl { font-family: 'Bricolage Grotesque Variable', sans-serif; font-size: clamp(2.6rem, 5vw, 3.6rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1; color: var(--akzent); }
+.s-bsp .s-hinweis { border-top: 2px solid var(--text); padding-top: 1rem; margin: 0; font-size: 0.88rem; max-width: 48ch; }
