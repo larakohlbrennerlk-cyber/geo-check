@@ -19,6 +19,15 @@ import Base from '../layouts/Base.astro';
   const ziel = (d: string) => `https://${d.replace(/^www\./i, '')}`;
   const link = (d: string) => `<a class="extern" href="${esc(ziel(d))}" target="_blank" rel="noopener noreferrer">${esc(d)}</a>`;
   const verlinken = (t: unknown) => esc(t).replace(DOM, (d) => link(d));
+  let NL: Record<string, string> = {};
+  let ORT = '';
+  const nameLink = (n: string) => `<a class="extern" href="${esc(NL[n] ? ziel(NL[n]) : `https://www.google.com/search?q=${encodeURIComponent(`${n} ${ORT}`.trim())}`)}" target="_blank" rel="noopener noreferrer">${esc(n)}</a>`;
+  const mitNamen = (t: string, namen: string[]) => {
+    let o = esc(t);
+    const ns = [...namen].sort((a, b) => b.length - a.length);
+    ns.forEach((n, i) => { o = o.split(esc(n)).join(`\u0000${i}\u0000`); });
+    return o.replace(/\u0000(\d+)\u0000/g, (_m, i) => nameLink(ns[+i]));
+  };
   const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
   const prozent = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)} %` : '');
 
@@ -36,18 +45,18 @@ import Base from '../layouts/Base.astro';
 
   function dienste(k: any) {
     const kacheln = Object.entries<any>(k).map(([d, p]) => {
-      const zusatz = [p.ohne_uebersicht ? `${p.ohne_uebersicht} Läufe ohne Übersicht` : '', p.fehler ? `${p.fehler} Läufe fehlgeschlagen` : '', p.unsicher ? `${p.unsicher} unsichere Fälle` : ''].filter(Boolean).join(', ');
+      const zusatz = [p.ohne_uebersicht ? `${p.ohne_uebersicht} Antworten ohne Übersicht` : '', p.fehler ? `${p.fehler} Antworten fehlgeschlagen` : '', p.unsicher ? `${p.unsicher} unsichere Fälle` : ''].filter(Boolean).join(', ');
       const spann = p.spannweite_je_frage ? `Je Frage zwischen ${Math.round(p.spannweite_je_frage[0] * 100)} und ${Math.round(p.spannweite_je_frage[1] * 100)} %` : '';
-      return `<div class="dienst"><div class="kopfzeile"><span class="name">${esc(NAMEN[d] ?? d)}</span>${p.laeufe ? `<span class="pille">${p.genannt} von ${p.laeufe}</span>` : ''}</div>${p.laeufe ? `<span class="gross zahl">${prozent(p.genannt, p.laeufe)}</span>` : ''}<span class="klein">${p.laeufe ? 'der Läufe nennen Ihren Betrieb' : 'Keine Antwort auswertbar, ohne Daten'}</span>${spann ? `<span class="klein">${esc(spann)}</span>` : ''}${zusatz ? `<span class="klein">${esc(zusatz)}</span>` : ''}</div>`;
+      return `<div class="dienst"><div class="kopfzeile"><span class="name">${esc(NAMEN[d] ?? d)}</span>${p.laeufe ? `<span class="pille">${p.genannt} von ${p.laeufe}</span>` : ''}</div>${p.laeufe ? `<span class="gross zahl">${prozent(p.genannt, p.laeufe)}</span>` : ''}<span class="klein">${p.laeufe ? 'der Antworten nennen Ihren Betrieb' : 'Keine Antwort auswertbar, ohne Daten'}</span>${spann ? `<span class="klein">${esc(spann)}</span>` : ''}${zusatz ? `<span class="klein">${esc(zusatz)}</span>` : ''}</div>`;
     }).join('');
-    return `<section class="abschnitt" id="dienste"><h2>Wie oft werden Sie genannt?</h2><p>Anteil der Läufe, in denen die Antwort Ihren Betrieb nennt. Jede Frage wurde mehrmals gestellt, weil die Antworten jedes Mal anders ausfallen.</p><div class="dienste">${kacheln}</div></section>`;
+    return `<section class="abschnitt" id="dienste"><h2>Wie oft werden Sie genannt?</h2><p>Anteil der Antworten, in denen die Antwort Ihren Betrieb nennt. Jede Frage wurde mehrmals gestellt, weil die Antworten jedes Mal anders ausfallen.</p><div class="dienste">${kacheln}</div></section>`;
   }
 
   function nachEbene(k: any) {
     const eb = Object.fromEntries(Object.entries<any>(k).map(([d, p]) => [d, ebenenVon(p)]));
     const spalten = ['stadt', 'region', 'kanton', 'schweiz', 'direkt'].filter((s) => Object.values<any>(eb).some((e) => e[s]));
     const kopf = spalten.map((s) => `<th class="r">${EBENEN[s]}</th>`).join('');
-    const zeilen = Object.entries<any>(eb).map(([d, e]) => `<tr><th scope="row">${esc(NAMEN[d] ?? d)}</th>${spalten.map((s) => `<td class="r zahl">${e[s] && e[s].laeufe ? `${e[s].genannt} von ${e[s].laeufe}` : 'keine Läufe'}</td>`).join('')}</tr>`).join('');
+    const zeilen = Object.entries<any>(eb).map(([d, e]) => `<tr><th scope="row">${esc(NAMEN[d] ?? d)}</th>${spalten.map((s) => `<td class="r zahl">${e[s] && e[s].laeufe ? `${e[s].genannt} von ${e[s].laeufe}` : 'keine Antworten'}</td>`).join('')}</tr>`).join('');
     return `<section class="abschnitt"><h2>Nach Ebene</h2><p>Die Fragen nennen entweder Ihren Ort, Ihre Region oder (nur bei einer Messung mit dieser Option) Kanton und Schweiz. Die Frage nach Ihrem Namen steht getrennt, weil sie viel leichter zu beantworten ist.</p><div class="scroll"><table class="tabelle"><thead><tr><th>Dienst</th>${kopf}</tr></thead><tbody>${zeilen}</tbody></table></div></section>`;
   }
 
@@ -55,8 +64,8 @@ import Base from '../layouts/Base.astro';
     const liste = Object.values<any>(k);
     const kon = summe(liste, 'konkurrenz_top5').slice(0, 6);
     const que = summe(liste, 'quellen_top8').slice(0, 8);
-    const l = (a: any[], leer: string, mitLink = false) => (a.length ? `<ul class="liste">${a.map(([n, c]) => `<li><span>${mitLink ? link(String(n)) : esc(n)}</span><span class="zahl">${c}</span></li>`).join('')}</ul>` : `<p class="leer">${leer}</p>`);
-    return `<section class="abschnitt zweispaltig"><div><h2>Wer statt Ihnen genannt wird</h2><p style="margin-bottom:1rem">Betriebe derselben Branche, die in den Antworten vorkommen. Die Zahl nennt die Läufe.</p>${l(kon, 'Keine anderen Betriebe erkannt.')}</div><div><h2>Welche Seiten die KI zitiert</h2><p style="margin-bottom:1rem">Websites, die als Quelle angegeben wurden. Die Zahl nennt die Läufe.</p>${l(que, 'Keine Quellen angegeben.', true)}</div></section>`;
+    const l = (a: any[], leer: string, mitLink = false) => (a.length ? `<ul class="liste">${a.map(([n, c]) => `<li><span>${mitLink ? link(String(n)) : nameLink(String(n))}</span><span class="zahl">${c}</span></li>`).join('')}</ul>` : `<p class="leer">${leer}</p>`);
+    return `<section class="abschnitt zweispaltig" id="konkurrenz"><div><h2>Wer statt Ihnen genannt wird</h2><p style="margin-bottom:1rem">Betriebe derselben Branche, die in den Antworten vorkommen. Die Zahl nennt die Antworten.</p>${l(kon, 'Keine anderen Betriebe erkannt.')}</div><div><h2>Welche Seiten die KI zitiert</h2><p style="margin-bottom:1rem">Websites, die als Quelle angegeben wurden. Die Zahl nennt die Antworten.</p>${l(que, 'Keine Quellen angegeben.', true)}</div></section>`;
   }
 
   function themen(k: any, namen: Record<string, string>) {
@@ -64,14 +73,14 @@ import Base from '../layouts/Base.astro';
     if (!ids.length) return '';
     const dd = Object.keys(k);
     const kopf = dd.map((d) => `<th class="r">${esc(NAMEN[d] ?? d)}</th>`).join('');
-    const zeilen = ids.map((id) => `<tr><th scope="row">${esc(namen[id] ?? id)}</th>${dd.map((d) => { const v = k[d].nach_thema?.[id]; return `<td class="r zahl">${v && v.laeufe ? `${v.genannt} von ${v.laeufe}` : 'keine Läufe'}</td>`; }).join('')}</tr>`).join('');
+    const zeilen = ids.map((id) => `<tr><th scope="row">${esc(namen[id] ?? id)}</th>${dd.map((d) => { const v = k[d].nach_thema?.[id]; return `<td class="r zahl">${v && v.laeufe ? `${v.genannt} von ${v.laeufe}` : 'keine Antworten'}</td>`; }).join('')}</tr>`).join('');
     const einzeln = ids.map((id) => {
       const liste = Object.values<any>(k).map((p) => p.nach_thema?.[id]).filter(Boolean);
       const kon = summe(liste, 'konkurrenz_top5').slice(0, 4), que = summe(liste, 'quellen_top8').slice(0, 5);
       const l = (a: any[], leer: string, mitLink = false) => (a.length ? `<ul class="liste">${a.map(([n, c]) => `<li><span>${mitLink ? link(String(n)) : esc(n)}</span><span class="zahl">${c}</span></li>`).join('')}</ul>` : `<p class="leer">${leer}</p>`);
       return `<div class="thema-block"><h3>${esc(namen[id] ?? id)}</h3><div class="zweispaltig"><div><h4>Wer statt Ihnen genannt wird</h4>${l(kon, 'Keine anderen Betriebe erkannt.')}</div><div><h4>Welche Seiten zitiert werden</h4>${l(que, 'Keine Quellen angegeben.', true)}</div></div></div>`;
     }).join('');
-    return `<section class="abschnitt"><h2>Nach Thema</h2><p>Zu jedem Thema wurden Fragen gestellt, die Ihre Kundschaft dazu stellen könnte. Die Themen und Fragen hat ein Sprachmodell aus Ihrer Website vorgeschlagen und Sie haben sie bestätigt. Pro Frage gibt es nur zwei Läufe, die Zahlen zeigen deshalb nur eine Richtung.</p><div class="scroll"><table class="tabelle"><thead><tr><th>Thema</th>${kopf}</tr></thead><tbody>${zeilen}</tbody></table></div>${einzeln}</section>`;
+    return `<section class="abschnitt"><h2>Nach Thema</h2><p>Zu jedem Thema wurden Fragen gestellt, die Ihre Kundschaft dazu stellen könnte. Die Themen und Fragen hat ein Sprachmodell aus Ihrer Website vorgeschlagen und Sie haben sie bestätigt. Pro Frage gibt es nur zwei Antworten, die Zahlen zeigen deshalb nur eine Richtung.</p><div class="scroll"><table class="tabelle"><thead><tr><th>Thema</th>${kopf}</tr></thead><tbody>${zeilen}</tbody></table></div>${einzeln}</section>`;
   }
 
   function website(s: any) {
@@ -87,9 +96,9 @@ import Base from '../layouts/Base.astro';
     const wort = e.stufe ? e.stufe.wort : 'Noch keine Einschätzung';
     const kurz = e.stufe ? e.stufe.kurz : 'Es liegen zu wenige auswertbare Antworten vor.';
     const klasse = !e.stufe ? '' : e.rate >= 0.7 ? 'gut' : e.rate >= 0.35 ? 'mittel' : 'schwach';
-    const saetze = [kurz, ...e.saetze].map((x: string) => `<p>${esc(x)}</p>`).join('');
+    const saetze = [kurz, ...e.saetze].map((x: string) => `<p>${mitNamen(x, (e.konkurrenz ?? []).map(([n]: any) => String(n)))}</p>`).join('');
     const hinweise = e.hinweise.length ? `<ul class="notizen">${e.hinweise.map((h: string) => `<li>${verlinken(h)}</li>`).join('')}</ul>` : '';
-    const werte = e.stufe ? `<div class="kennwert"><span>Ihr Betrieb wird genannt</span><strong class="zahl">${e.genannt} von ${e.laeufe} Läufen (${prozent(e.genannt, e.laeufe)})</strong></div>` : '';
+    const werte = e.stufe ? `<div class="kennwert"><span>Ihr Betrieb wird genannt</span><strong class="zahl">${e.genannt} von ${e.laeufe} Antworten (${prozent(e.genannt, e.laeufe)})</strong></div>` : '';
     const zuerst = erste ? `<div class="kennwert"><span>Als Erstes</span><strong>${esc(erste)}</strong></div>` : '';
     return `<section class="abschnitt einschaetzung" id="einschaetzung" aria-labelledby="es-titel"><div class="zusammenfassung"><div><h2 id="es-titel">Was das Ergebnis heisst <span class="pille ${klasse}">${esc(wort)}</span></h2><div class="saetze">${saetze}</div>${hinweise}<p class="klein-hinweis" style="margin-top:0.9rem">Die Einteilung ist unsere eigene und kein geprüfter Messwert. Die Zahlen sind eine Momentaufnahme.</p></div><div class="kennwerte">${werte}${zuerst}</div></div></section>`;
   }
@@ -110,6 +119,9 @@ import Base from '../layouts/Base.astro';
     const b = d.betrieb;
     const ort = [b.ort, b.region && `Region ${b.region}`].filter(Boolean).join(', ');
     const datum = new Date(d.erstellt).toLocaleDateString('de-CH', { day: 'numeric', month: 'long', year: 'numeric' });
+    let feinheiten = '';
+    NL = Object.fromEntries((d.bericht?.konkurrenz_seiten ?? []).filter((x: any) => x.name && x.domain).map((x: any) => [x.name, x.domain]));
+    ORT = b.ort || '';
     let html = `<header class="berichtkopf"><p class="krume">GEO-Check &gt; Bericht</p><h1>${esc(b.name)}</h1><p class="meta">${b.domain ? `${link(b.domain)}, ` : ''}${esc(ort)}. Gemessen am ${esc(datum)}.</p>`;
     if (d.status !== 'fertig') {
       const p = d.fortschritt; const anteil = p.erwartet ? p.fertig / p.erwartet : 0;
@@ -119,15 +131,15 @@ import Base from '../layouts/Base.astro';
     if (d.status === 'fertig' && d.bericht) {
       const k = d.bericht.kennzahlen;
       const alleLeer = Object.values<any>(k).every((p) => !p.laeufe);
-      if (alleLeer) html += `<section class="abschnitt"><div class="befund" style="border-left-color:var(--fehler)"><strong>Keine Antwort der Dienste auswertbar.</strong><span class="marke-beleg">${d.bericht.fehler_laeufe} Läufe sind fehlgeschlagen. Das ist ein technischer Fehler, kein Ergebnis über Ihren Betrieb.</span></div></section>`;
+      if (alleLeer) html += `<section class="abschnitt"><div class="befund" style="border-left-color:var(--fehler)"><strong>Keine Antwort der Dienste auswertbar.</strong><span class="marke-beleg">${d.bericht.fehler_laeufe} Antworten sind fehlgeschlagen. Das ist ein technischer Fehler, kein Ergebnis über Ihren Betrieb.</span></div></section>`;
       else {
         const r = auswerten({ bericht: d.bericht, betrieb: b, seitencheck: d.seitencheck });
         html += einschaetzungHtml(r.einschaetzung, r.massnahmen[0]?.titel ?? '') + massnahmenHtml(r.massnahmen, !!d.seitencheck && !d.seitencheck.keine_website);
-        html += `<div class="details-kopf" id="details"><h2>Die Details</h2><p>Für alle, die genauer hinschauen wollen: die Messung nach Dienst, Ebene und Thema, die genannte Konkurrenz und der Seitencheck.</p></div>`;
-        html += dienste(k) + nachEbene(k) + themen(k, Object.fromEntries((b.themen ?? []).map((t: any) => [t.id, t.name]))) + konkurrenzQuellen(k);
+        html += konkurrenzQuellen(k) + dienste(k);
+        feinheiten = `<details class="alle-details" id="details"><summary><span>Weitere Zahlen</span><span class="klein">nach Frageart und Thema, für alle, die genauer hinschauen</span></summary>${nachEbene(k)}${themen(k, Object.fromEntries((b.themen ?? []).map((t: any) => [t.id, t.name])))}</details>`;
       }
     } else if (d.status !== 'fertig') html += '<section class="abschnitt"><div class="skelett"></div></section>';
-    html += website(d.seitencheck) + grenzen;
+    html += website(d.seitencheck) + feinheiten + grenzen;
     wurzel.innerHTML = html;
     wurzel.querySelectorAll<HTMLButtonElement>('button.kopieren').forEach((bt) => bt.addEventListener('click', async () => {
       const text = bt.parentElement?.querySelector('code')?.textContent ?? '';
@@ -171,7 +183,7 @@ import Base from '../layouts/Base.astro';
   function seitenleiste() {
     const nav = document.getElementById('abschnitte');
     if (!nav) return;
-    const eintraege: [string, string][] = [['einschaetzung', 'Einschätzung'], ['massnahmen', 'Massnahmen'], ['dienste', 'Messung'], ['website', 'Ihre Website'], ['details', 'Details']];
+    const eintraege: [string, string][] = [['einschaetzung', 'Einschätzung'], ['massnahmen', 'Massnahmen'], ['konkurrenz', 'Wer genannt wird'], ['dienste', 'Messung'], ['website', 'Ihre Website'], ['details', 'Details']];
     const da = eintraege.filter(([i]) => document.getElementById(i));
     nav.innerHTML = da.map(([i, t]) => `<a href="#${i}">${t}</a>`).join('');
     nav.hidden = !da.length;

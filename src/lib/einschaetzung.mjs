@@ -44,16 +44,16 @@ export function einschaetzen(kennzahlen) {
 
   const saetze = [];
   if (genugDaten) {
-    saetze.push(`Bei Fragen, die Ihren Namen nicht nennen, kommt Ihr Betrieb in ${genannt} von ${laeufe} Läufen vor (${prozent(genannt, laeufe)}).`);
+    saetze.push(`Bei Fragen, die Ihren Namen nicht nennen, kommt Ihr Betrieb in ${genannt} von ${laeufe} Antworten vor (${prozent(genannt, laeufe)}).`);
     if (mitDaten.length > 1) {
       const sortiert = [...mitDaten].sort((a, b) => b.genannt / b.laeufe - a.genannt / a.laeufe);
       const e = sortiert[0], z = sortiert[sortiert.length - 1];
       saetze.push(`Am häufigsten nennt Sie ${e.name} (${e.genannt} von ${e.laeufe}), am seltensten ${z.name} (${z.genannt} von ${z.laeufe}).`);
     }
   } else saetze.push('Es liegen zu wenige auswertbare Antworten vor, um den Betrieb einzuschätzen.');
-  if (direkt.laeufe) saetze.push(direkt.genannt === direkt.laeufe ? `Wer direkt nach Ihrem Namen fragt, bekommt Ihren Betrieb immer genannt (${direkt.genannt} von ${direkt.laeufe} Läufen).` : `Wer direkt nach Ihrem Namen fragt, bekommt Ihren Betrieb in ${direkt.genannt} von ${direkt.laeufe} Läufen genannt.`);
+  if (direkt.laeufe) saetze.push(direkt.genannt === direkt.laeufe ? `Wer direkt nach Ihrem Namen fragt, bekommt Ihren Betrieb immer genannt (${direkt.genannt} von ${direkt.laeufe} Antworten).` : `Wer direkt nach Ihrem Namen fragt, bekommt Ihren Betrieb in ${direkt.genannt} von ${direkt.laeufe} Antworten genannt.`);
   const kon = summe(mitDaten.map((d) => kennzahlen[d.id]), 'konkurrenz_top5').slice(0, 3);
-  if (genugDaten && rate < 0.95 && kon.length) saetze.push(`Stattdessen werden vor allem ${wortliste(kon.map(([n]) => n))} genannt (${kon[0][0]}: ${kon[0][1]} Läufe).`);
+  if (genugDaten && rate < 0.95 && kon.length) saetze.push(`Stattdessen werden vor allem ${wortliste(kon.map(([n]) => n))} genannt (${kon[0][0]}: ${kon[0][1]} Antworten).`);
 
   const hinweise = [];
   for (const d of dienste) {
@@ -127,13 +127,13 @@ export function massnahmen({ kennzahlen, betrieb, seitencheck, einschaetzung, ge
   const steht = (geprueft ?? []).filter((g) => g.betrieb_dort === 'genannt').slice(0, 3);
   if (fehlt.length) m.push({
     id: 'dritt', titel: `Auf ${wortliste(fehlt.map((g) => g.domain))} fehlt Ihr Betrieb`,
-    warum: `Diese Seiten wurden in den Antworten zitiert (${wortliste(fehlt.map((g) => `${g.domain}: ${g.laeufe} Läufe`))}) und nennen andere Betriebe Ihrer Branche, Ihren aber nicht.${steht.length ? ` Auf ${wortliste(steht.map((g) => g.domain))} stehen Sie.` : ''}`,
+    warum: `Diese Seiten wurden in den Antworten zitiert (${wortliste(fehlt.map((g) => `${g.domain}: ${g.laeufe} Antworten`))}) und nennen andere Betriebe Ihrer Branche, Ihren aber nicht.${steht.length ? ` Auf ${wortliste(steht.map((g) => g.domain))} stehen Sie.` : ''}`,
     tun: `Legen Sie dort einen Eintrag an oder bitten Sie um Aufnahme, mit Name, Ort, Leistungen und Preisen gleich wie auf Ihrer Website.${fehlt[0].url && !/vertexaisearch/.test(fehlt[0].url) ? ` Zitiert wurde zum Beispiel ${fehlt[0].url}.` : ''} Prüfen Sie kurz von Hand, ob der Eintrag nicht unter anderem Namen läuft. Ein Eintrag allein garantiert keine Nennung.`,
     aufwand: 'ein bis zwei Stunden', beleg: { stufe: 'hinweis', text: `${STUFE_BELEG.hinweis} (Chen 2025, Kumar 2026)` },
   });
   else if (!geprueft?.length && dritt.length) m.push({
     id: 'dritt', titel: `Eintrag bei ${wortliste(dritt.map(([d]) => d))} prüfen`,
-    warum: `Die Dienste zitieren ${wortliste(dritt.map(([d, n]) => `${d} (${n} Läufe)`))}. Wir haben nicht geprüft, ob Ihr Betrieb dort steht.`,
+    warum: `Die Dienste zitieren ${wortliste(dritt.map(([d, n]) => `${d} (${n} Antworten)`))}. Wir haben nicht geprüft, ob Ihr Betrieb dort steht.`,
     tun: 'Suchen Sie Ihren Betrieb auf diesen Seiten. Fehlt er oder sind die Angaben veraltet, ergänzen Sie Name, Ort, Leistungen und Preise gleich wie auf Ihrer Website. Ein Eintrag allein garantiert keine Nennung.',
     aufwand: 'ein bis zwei Stunden', beleg: { stufe: 'hinweis', text: `${STUFE_BELEG.hinweis} (Chen 2025, Kumar 2026)` },
   });
@@ -187,7 +187,7 @@ export function massnahmen({ kennzahlen, betrieb, seitencheck, einschaetzung, ge
 
 export function auswerten({ bericht, betrieb, seitencheck }) {
   const einschaetzung = einschaetzen(bericht.kennzahlen);
-  if (betrieb.modus === 'kurz') einschaetzung.hinweise.unshift('Das ist ein Kurzcheck: Gemini und Perplexity, jede Frage einmal. ChatGPT und die Google-Übersicht fehlen, die Schwankung zwischen Läufen ist nicht sichtbar. Der Vollcheck misst gründlicher.');
+  if (betrieb.modus === 'kurz') einschaetzung.hinweise.unshift('Das ist ein Kurzcheck: Gemini und Perplexity, jede Frage einmal. ChatGPT und die Google-Übersicht fehlen, die Schwankung zwischen Antworten ist nicht sichtbar. Der Vollcheck misst gründlicher.');
   if (!betrieb.region) einschaetzung.hinweise.push('Sie haben keine Region angegeben, gemessen wurde deshalb nur mit Ihrem Ort.');
   const ks = bericht.konkurrenz_seiten ?? [];
   const eigeneSeiten = seitencheck && !seitencheck.keine_website ? seitencheck.seiten ?? [] : [];
