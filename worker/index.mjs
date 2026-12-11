@@ -12,6 +12,7 @@ const KURZ_DIENSTE = ['gemini', 'perplexity'];
 // Grobe Schätzung je Auftrag in USD (Gemini-Preis nicht hinterlegt, Werte aus den Messungen vom 10. und 11.12.2026).
 const SCHAETZUNG_USD = { kurz: 0.5, voll: 5 };
 const GEMINI_ERSATZ_USD = 0.01;
+const DROSSEL_VOLL = { openai: 2, google_ki: 1 };
 
 async function ausgabenHeute(env) {
   const { results } = await env.DB.prepare(`SELECT a.betrieb AS betrieb,
@@ -70,7 +71,14 @@ async function neuerAuftrag(request, env) {
   const laeufe = modus === 'kurz' ? 1 : Number(env.LAEUFE || 3), themenLaeufe = Number(env.THEMENLAEUFE || 2);
   if (modus === 'kurz') delete b.themen;
   const fragen = fragenset(b);
-  const arbeit = fragen.flatMap((frage) => dienste.flatMap((dienst) => Array.from({ length: frage.art === 'thema' ? themenLaeufe : laeufe }, (_, l) => ({ frage, dienst, lauf: l + 1 }))));
+  // Drosselung im Vollcheck (Entscheid Lara, 11.12.2026): ChatGPT höchstens 2 Läufe, Google-Übersicht nur erste Formulierung und 1 Lauf.
+  const anzahl = (dienst, frage) => {
+    if (modus === 'voll' && dienst === 'google_ki' && /b$/.test(frage.id)) return 0;
+    const basis = frage.art === 'thema' ? themenLaeufe : laeufe;
+    const grenze = modus === 'voll' ? DROSSEL_VOLL[dienst] : undefined;
+    return grenze ? Math.min(basis, grenze) : basis;
+  };
+  const arbeit = fragen.flatMap((frage) => dienste.flatMap((dienst) => Array.from({ length: anzahl(dienst, frage) }, (_, l) => ({ frage, dienst, lauf: l + 1 }))));
   const id = token();
   const jetzt = new Date();
   const bis = new Date(jetzt.getTime() + TAGE_SPEICHERUNG * 864e5).toISOString();

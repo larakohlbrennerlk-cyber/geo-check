@@ -15,7 +15,7 @@ async function post(url, headers, body, zeitlimit = 120000) {
 
 async function openai(frage) {
   const d = await post('https://api.openai.com/v1/responses', { authorization: `Bearer ${process.env.OPENAI_API_KEY || 'x'}` },
-    { model: MODELLE.openai, tools: [{ type: 'web_search', user_location: { type: 'approximate', country: 'CH' } }], input: frage });
+    { model: MODELLE.openai, tools: [{ type: 'web_search', search_context_size: 'low', user_location: { type: 'approximate', country: 'CH' } }], max_tool_calls: 1, reasoning: { effort: 'low' }, input: frage });
   const quellen = new Map(); let text = ''; let suchen = 0;
   for (const o of d.output ?? []) {
     if (o.type === 'web_search_call') suchen++;
