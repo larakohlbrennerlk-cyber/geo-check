@@ -1,4 +1,5 @@
 // Worker: nimmt Aufträge an, legt jede Abfrage in eine Queue, wertet sie aus und baut den Bericht in D1.
+import { DEMO, DEMO_ID, DEMO_VORSCHLAG } from './demo.mjs';
 import { fragenset } from '../scripts/fragen.mjs';
 import { DIENSTE } from '../scripts/dienste.mjs';
 import { auswerten, bericht } from '../scripts/auswertung.mjs';
@@ -51,6 +52,7 @@ function pruefen(e) {
 }
 
 async function neuerAuftrag(request, env) {
+  if (istDemo(request, env)) return json({ id: DEMO_ID, erwartet: 0 }, 202, cors(env));
   const codes = String(env.EINLADUNGEN || '').split(',').map((x) => x.trim()).filter(Boolean);
   const code = request.headers.get('x-einladung') || '';
   if (!codes.length || !codes.includes(code)) return json({ fehler: 'Einladungscode fehlt oder ist ungültig.' }, 401, cors(env));
@@ -94,6 +96,7 @@ async function neuerAuftrag(request, env) {
 }
 
 async function neuerVorschlag(request, env) {
+  if (istDemo(request, env)) return json(DEMO_VORSCHLAG, 200, cors(env));
   const codes = String(env.EINLADUNGEN || '').split(',').map((x) => x.trim()).filter(Boolean);
   if (!codes.includes(request.headers.get('x-einladung') || '')) return json({ fehler: 'Einladungscode fehlt oder ist ungültig.' }, 401, cors(env));
   const e = await request.json().catch(() => null);
@@ -103,7 +106,11 @@ async function neuerVorschlag(request, env) {
   try { return json(await vorschlag({ name, ort, domain }), 200, cors(env)); } catch (err) { return json({ fehler: 'Der Vorschlag ist fehlgeschlagen. Du kannst die Angaben von Hand eintragen.', detail: String(err.message || err).slice(0, 200) }, 502, cors(env)); }
 }
 
+// Demo-Code: zeigt einen Beispiel-Bericht mit erfundenem Betrieb, ohne Abfragen und ohne Kosten.
+const istDemo = (request, env) => (request.headers.get('x-einladung') || '') === (env.DEMO_CODE || 'demo');
+
 async function stand(id, env) {
+  if (id === DEMO_ID) return json(DEMO, 200, cors(env));
   const a = await env.DB.prepare('SELECT id, erstellt, status, betrieb, erwartet, fertig, seitencheck, bericht, fehler FROM auftraege WHERE id = ?').bind(id).first();
   if (!a) return json({ fehler: 'Auftrag nicht gefunden (vielleicht nach 30 Tagen gelöscht).' }, 404, cors(env));
   const b = JSON.parse(a.betrieb);
