@@ -43,13 +43,17 @@ import Base from '../layouts/Base.astro';
     return Object.entries(m).sort((a, b) => b[1] - a[1]);
   };
 
-  function dienste(k: any) {
+  function dienste(k: any, b: any) {
     const kacheln = Object.entries<any>(k).map(([d, p]) => {
       const zusatz = [p.ohne_uebersicht ? `${p.ohne_uebersicht} Antworten ohne Übersicht` : '', p.fehler ? `${p.fehler} Antworten fehlgeschlagen` : '', p.unsicher ? `${p.unsicher} unsichere Fälle` : ''].filter(Boolean).join(', ');
-      const spann = p.spannweite_je_frage ? `Je Frage zwischen ${Math.round(p.spannweite_je_frage[0] * 100)} und ${Math.round(p.spannweite_je_frage[1] * 100)} %` : '';
-      return `<div class="dienst"><div class="kopfzeile"><span class="name">${esc(NAMEN[d] ?? d)}</span>${p.laeufe ? `<span class="pille">${p.genannt} von ${p.laeufe}</span>` : ''}</div>${p.laeufe ? `<span class="gross zahl">${prozent(p.genannt, p.laeufe)}</span>` : ''}<span class="klein">${p.laeufe ? 'der Antworten nennen deinen Betrieb' : 'Keine Antwort auswertbar, ohne Daten'}</span>${spann ? `<span class="klein">${esc(spann)}</span>` : ''}${zusatz ? `<span class="klein">${esc(zusatz)}</span>` : ''}</div>`;
+      const eb = ebenenVon(p); const dir = eb.direkt ?? { laeufe: 0, genannt: 0 };
+      let nL = p.laeufe - dir.laeufe, nG = p.genannt - dir.genannt; if (nL <= 0) { nL = p.laeufe; nG = p.genannt; }
+      const was = `${b.berufe || 'Betriebe'} in ${b.ort}`;
+      const kopf = `<div class="kopfzeile"><span class="name">${esc(NAMEN[d] ?? d)}</span>${nL ? `<span class="pille">${nG} von ${nL}</span>` : ''}</div>`;
+      if (!p.laeufe) return `<div class="dienst">${kopf}<span class="klein">Keine Antwort auswertbar, deshalb keine Zahl.</span>${zusatz ? `<span class="klein">${esc(zusatz)}</span>` : ''}</div>`;
+      return `<div class="dienst">${kopf}<span class="gross zahl">${prozent(nG, nL)}</span><span class="klein"><strong>${esc(NAMEN[d] ?? d)}</strong> nennt ${esc(b.name)}, wenn nach «${esc(was)}» gefragt wird, ohne dass dein Name fällt: in ${nG} von ${nL} Antworten.</span>${dir.laeufe ? `<span class="klein">Mit deinem Namen in der Frage: ${dir.genannt} von ${dir.laeufe}.</span>` : ''}${zusatz ? `<span class="klein">${esc(zusatz)}</span>` : ''}</div>`;
     }).join('');
-    return `<section class="abschnitt" id="dienste"><h2>Wie oft wirst du genannt?</h2><p>Anteil der Antworten, in denen die Antwort deinen Betrieb nennt. Jede Frage wurde mehrmals gestellt, weil die Antworten jedes Mal anders ausfallen.</p><div class="dienste">${kacheln}</div></section>`;
+    return `<section class="abschnitt" id="dienste"><h2>Wie oft wirst du genannt?</h2><p>So oft nennt jeder Dienst deinen Betrieb, wenn jemand nach einem Betrieb deiner Branche in deinem Ort fragt. Jede Frage wurde mehrmals gestellt, weil die Antworten jedes Mal anders ausfallen.</p><div class="dienste">${kacheln}</div></section>`;
   }
 
   function nachEbene(k: any) {
@@ -135,7 +139,7 @@ import Base from '../layouts/Base.astro';
       else {
         const r = auswerten({ bericht: d.bericht, betrieb: b, seitencheck: d.seitencheck });
         html += einschaetzungHtml(r.einschaetzung, r.massnahmen[0]?.titel ?? '') + massnahmenHtml(r.massnahmen, !!d.seitencheck && !d.seitencheck.keine_website);
-        html += konkurrenzQuellen(k) + dienste(k);
+        html += konkurrenzQuellen(k) + dienste(k, b);
         feinheiten = `<details class="alle-details" id="details"><summary><span>Weitere Zahlen</span><span class="klein">nach Frageart und Thema, für alle, die genauer hinschauen</span></summary>${nachEbene(k)}${themen(k, Object.fromEntries((b.themen ?? []).map((t: any) => [t.id, t.name])))}</details>`;
       }
     } else if (d.status !== 'fertig') html += '<section class="abschnitt"><div class="skelett"></div></section>';

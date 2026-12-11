@@ -399,3 +399,12 @@ body.start ::selection { background: #f2c9c0; color: #151515; }
 .start .pille.mittel { background: var(--warn-hell); color: var(--warn); }
 .start .berichtkopf h1 { font-weight: 800; letter-spacing: -0.03em; font-size: clamp(2.4rem, 5vw, 3.6rem); }
 .start .abschnitt h2, .start .checkkopf h2 { font-weight: 800; }
+@media (min-width: 960px) {
+  .s-hero { align-items: start; }
+  .s-bsp { position: sticky; top: 1.5rem; }
+  .s-bsp .s-vorschau { flex: none; }
+  .s-text, .s-form { display: block; flex: none; }
+  .s-form #vorschlag { margin-top: 0.5rem; }
+}
+.s-bsp .s-vorschau .s-hinweis { margin-top: 0; }
+.s-form #themen-hinweis { display: block; margin-top: 0.75rem; }

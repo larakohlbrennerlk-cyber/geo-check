@@ -51,9 +51,9 @@ import Base from '../layouts/Base.astro';
             <span class="hilfe">So, wie deine Kundschaft danach fragt.</span>
           </fieldset>
           <fieldset class="feld" id="themen-feld" hidden>
-            <legend>Themen, bei denen wir messen</legend>
+            <legend>Das prüfen wir zusätzlich: Themen und Fragen</legend>
             <div id="themen" class="themenliste"></div>
-            <span class="hilfe">Nur im Vollcheck. Bitte streiche, was nicht zu deinem Betrieb passt.</span>
+            <span class="hilfe" id="themen-hinweis"></span>
           </fieldset>
           <fieldset class="feld">
             <legend>Umfang</legend>
@@ -102,7 +102,7 @@ import Base from '../layouts/Base.astro';
   const f = document.getElementById('check') as HTMLFormElement;
   const el = (id: string) => document.getElementById(id)!;
   const fehler = el('fehler'), los = el('los') as HTMLButtonElement, status = el('vorschlag-status'), schritt2 = el('schritt2');
-  const themenFeld = el('themen-feld'), themenBox = el('themen'), umfang = el('umfang');
+  const themenHinweis = el('themen-hinweis'), themenFeld = el('themen-feld'), themenBox = el('themen'), umfang = el('umfang');
   const domain = el('domain') as HTMLInputElement, ohne = el('ohne') as HTMLInputElement, knopf = el('vorschlag') as HTMLButtonElement;
   const code = f.elements.namedItem('code') as HTMLInputElement;
   code.value = new URL(location.href).searchParams.get('code') || sessionStorage.getItem('geo-code') || '';
@@ -116,7 +116,9 @@ import Base from '../layouts/Base.astro';
     const prompts = gewaehlt().reduce((n, t) => n + t.fragen.reduce((m, q) => m + q.length, 0), 0);
     const basis = g('region') ? 16 : 13;
     umfang.textContent = voll() ? `Etwa ${basis * 4 * 3 + prompts * 4 * 2 + 1} Abfragen, das dauert einige Minuten und kostet deutlich mehr als der Kurzcheck.` : `Etwa ${basis * 2 + 1} Abfragen, das dauert ein bis zwei Minuten.`;
-    themenFeld.hidden = voll() ? !stand.themen.length : true;
+    themenFeld.hidden = !stand.themen.length;
+    themenBox.querySelectorAll<HTMLInputElement>('input[type=checkbox]').forEach((c) => { c.disabled = !voll(); });
+    themenHinweis.textContent = voll() ? 'Hake ab, was nicht zu deinem Betrieb passt. Nur diese Themen werden gemessen.' : 'Diese Themen und Fragen werden im Vollcheck gemessen. Der Kurzcheck prüft nur die Fragen zu deinen Leistungen.';
   }
 
   function themenZeigen() {
