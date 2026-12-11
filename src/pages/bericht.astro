@@ -163,7 +163,7 @@ import Base from '../layouts/Base.astro';
     let feinheiten = '';
     NL = Object.fromEntries((d.bericht?.konkurrenz_seiten ?? []).filter((x: any) => x.name && x.domain).map((x: any) => [x.name, x.domain]));
     ORT = b.ort || '';
-    let html = `<header class="berichtkopf"><p class="krume">GEO-Check &gt; Bericht</p><h1>${esc(b.name)}</h1><p class="meta">${b.domain ? `${link(b.domain)}, ` : ''}${esc(ort)}. Gemessen am ${esc(datum)}.</p>${d.demo ? '<div class="erklaer"><strong>Beispielbericht.</strong> Der Salon ist erfunden. Die Zahlen stammen aus einer echten Messung eines anderen Betriebs, Namen, Adressen und Websites sind ersetzt.</div>' : ''}`;
+    let html = `<header class="berichtkopf"><p class="krume"><a href="/">&larr; Neuen Check starten</a></p><h1>${esc(b.name)}</h1><p class="meta">${b.domain ? `${link(b.domain)}, ` : ''}${esc(ort)}. Gemessen am ${esc(datum)}.</p>${d.demo ? '<div class="erklaer"><strong>Beispielbericht.</strong> Der Salon ist erfunden. Die Zahlen stammen aus einer echten Messung eines anderen Betriebs, Namen, Adressen und Websites sind ersetzt.</div>' : ''}`;
     if (d.status !== 'fertig') {
       const p = d.fortschritt; const anteil = p.erwartet ? p.fertig / p.erwartet : 0;
       html += `<div class="stand"><strong>Die Messung läuft</strong><span class="klein">${p.fertig} von ${p.erwartet} Abfragen erledigt. Das dauert einige Minuten, du kannst die Seite offen lassen oder später über denselben Link zurückkehren.</span><div class="fortschritt" style="transform:scaleX(${anteil.toFixed(3)})" role="progressbar" aria-valuenow="${Math.round(anteil * 100)}" aria-valuemin="0" aria-valuemax="100" aria-label="Fortschritt"></div></div>`;
@@ -180,7 +180,7 @@ import Base from '../layouts/Base.astro';
         feinheiten = `<details class="alle-details" id="details"><summary><span>Weitere Zahlen</span><span class="klein">nach Frageart und Thema, für alle, die genauer hinschauen</span></summary>${nachEbene(k)}${themen(k, Object.fromEntries((b.themen ?? []).map((t: any) => [t.id, t.name])))}</details>`;
       }
     } else if (d.status !== 'fertig') html += '<section class="abschnitt"><div class="skelett"></div></section>';
-    html += website(d.seitencheck) + feinheiten + grenzen;
+    html += website(d.seitencheck) + feinheiten + grenzen + '<section class="abschnitt"><a class="knopf-neu" href="/">Neuen Check starten</a></section>';
     wurzel.innerHTML = html;
     wurzel.querySelectorAll<HTMLButtonElement>('button.kopieren').forEach((bt) => bt.addEventListener('click', async () => {
       const text = bt.parentElement?.querySelector('code')?.textContent ?? '';

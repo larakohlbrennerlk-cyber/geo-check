@@ -15,7 +15,7 @@ const { start = true, title, description = 'GEO-Check: Zeigt lokalen Betrieben, 
   <body class={start ? 'start' : undefined}>
     {start ? (
       <>
-        <header class="s-kopf"><a class="marke" href="/">GEO-Check</a><a href="/methode/">Methode</a></header>
+        <header class="s-kopf"><a class="marke" href="/">GEO-Check</a><nav class="s-nav"><a class="s-neu" href="/">Neuer Check</a><a href="/methode/">Methode</a></nav></header>
         <main><slot /></main>
         <footer class="s-fuss">Test-Stand. Die Abfragen laufen über die Schnittstellen der Dienste, die Oberflächen können abweichen.</footer>
       </>

@@ -415,3 +415,11 @@ body.start ::selection { background: #f2c9c0; color: #151515; }
 .start .tabelle { border-radius: 4px; box-shadow: none; border-color: #e2dfd8; }
 .start .tabelle tbody th { color: var(--text); font-weight: 500; font-size: 0.95rem; }
 .start .abschnitt h3 { margin: 1.5rem 0 0.6rem; font-size: 1rem; }
+
+.s-nav { display: flex; gap: 1.5rem; align-items: center; }
+.s-nav .s-neu { font-weight: 600; border: 2px solid #151515; border-radius: 16px; padding: 0.35rem 0.9rem; text-decoration: none; color: #151515; }
+.s-nav .s-neu:hover { background: #151515; color: #f5f4f1; }
+.krume a { color: var(--text); font-weight: 600; text-decoration: none; }
+.krume a:hover { text-decoration: underline; }
+.knopf-neu { display: inline-block; background: #151515; color: #f5f4f1; border-radius: 16px; padding: 0.8rem 1.4rem; font-weight: 600; text-decoration: none; }
+.knopf-neu:hover { background: #c8331a; }
