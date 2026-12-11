@@ -5,9 +5,9 @@ export const DIENST_NAMEN = { openai: 'ChatGPT', gemini: 'Gemini', perplexity: '
 
 // Eigene Einteilung nach Anteil der Läufe mit Nennung bei Fragen ohne Firmennamen. Kein validierter Wert.
 export const STUFEN = [
-  { ab: 0.7, wort: 'Gut sichtbar', kurz: 'Die Dienste nennen Ihren Betrieb bei den meisten Fragen.' },
-  { ab: 0.35, wort: 'Teilweise sichtbar', kurz: 'Die Dienste nennen Ihren Betrieb bei einem Teil der Fragen.' },
-  { ab: 0, wort: 'Selten sichtbar', kurz: 'Die Dienste nennen Ihren Betrieb bei den meisten Fragen nicht.' },
+  { ab: 0.7, wort: 'Gut sichtbar', kurz: 'Die Dienste nennen deinen Betrieb bei den meisten Fragen.' },
+  { ab: 0.35, wort: 'Teilweise sichtbar', kurz: 'Die Dienste nennen deinen Betrieb bei einem Teil der Fragen.' },
+  { ab: 0, wort: 'Selten sichtbar', kurz: 'Die Dienste nennen deinen Betrieb bei den meisten Fragen nicht.' },
 ];
 const MIN_LAEUFE = 20;
 
@@ -44,14 +44,14 @@ export function einschaetzen(kennzahlen) {
 
   const saetze = [];
   if (genugDaten) {
-    saetze.push(`Bei Fragen, die Ihren Namen nicht nennen, kommt Ihr Betrieb in ${genannt} von ${laeufe} Antworten vor (${prozent(genannt, laeufe)}).`);
+    saetze.push(`Bei Fragen, die deinen Namen nicht nennen, kommt dein Betrieb in ${genannt} von ${laeufe} Antworten vor (${prozent(genannt, laeufe)}).`);
     if (mitDaten.length > 1) {
       const sortiert = [...mitDaten].sort((a, b) => b.genannt / b.laeufe - a.genannt / a.laeufe);
       const e = sortiert[0], z = sortiert[sortiert.length - 1];
-      saetze.push(`Am häufigsten nennt Sie ${e.name} (${e.genannt} von ${e.laeufe}), am seltensten ${z.name} (${z.genannt} von ${z.laeufe}).`);
+      saetze.push(`Am häufigsten nennt dich ${e.name} (${e.genannt} von ${e.laeufe}), am seltensten ${z.name} (${z.genannt} von ${z.laeufe}).`);
     }
   } else saetze.push('Es liegen zu wenige auswertbare Antworten vor, um den Betrieb einzuschätzen.');
-  if (direkt.laeufe) saetze.push(direkt.genannt === direkt.laeufe ? `Wer direkt nach Ihrem Namen fragt, bekommt Ihren Betrieb immer genannt (${direkt.genannt} von ${direkt.laeufe} Antworten).` : `Wer direkt nach Ihrem Namen fragt, bekommt Ihren Betrieb in ${direkt.genannt} von ${direkt.laeufe} Antworten genannt.`);
+  if (direkt.laeufe) saetze.push(direkt.genannt === direkt.laeufe ? `Wer direkt nach deinem Namen fragt, bekommt deinen Betrieb immer genannt (${direkt.genannt} von ${direkt.laeufe} Antworten).` : `Wer direkt nach deinem Namen fragt, bekommt deinen Betrieb in ${direkt.genannt} von ${direkt.laeufe} Antworten genannt.`);
   const kon = summe(mitDaten.map((d) => kennzahlen[d.id]), 'konkurrenz_top5').slice(0, 3);
   if (genugDaten && rate < 0.95 && kon.length) saetze.push(`Stattdessen werden vor allem ${wortliste(kon.map(([n]) => n))} genannt (${kon[0][0]}: ${kon[0][1]} Antworten).`);
 
@@ -95,28 +95,28 @@ export function massnahmen({ kennzahlen, betrieb, seitencheck, einschaetzung, ge
     const gesperrt = Object.entries(s.robots_txt && typeof s.robots_txt === 'object' ? s.robots_txt : {}).filter(([, v]) => String(v).startsWith('gesperrt')).map(([b]) => b);
     if (gesperrt.length) m.push({
       id: 'robots', titel: 'KI-Crawler in der robots.txt zulassen',
-      warum: `Ihre robots.txt sperrt ${wortliste(gesperrt)}. Was gesperrt ist, kann der Dienst nicht lesen.`,
-      tun: 'Bitten Sie die Person, die Ihre Website betreut, die Sperre für diese Crawler zu entfernen, wenn Sie in KI-Antworten vorkommen wollen.',
+      warum: `Deine robots.txt sperrt ${wortliste(gesperrt)}. Was gesperrt ist, kann der Dienst nicht lesen.`,
+      tun: 'Bitte die Person, die deine Website betreut, die Sperre für diese Crawler zu entfernen, wenn du in KI-Antworten vorkommen wollen.',
       aufwand: 'etwa 10 Minuten, Webdienstleister', beleg: { stufe: 'technik', text: STUFE_BELEG.technik },
       baustein: { titel: 'Zeilen für die robots.txt', sprache: 'robots.txt', code: gesperrt.map((b) => `User-agent: ${b}\nAllow: /`).join('\n\n'), hinweis: 'Ersetzt die bisherige Sperre für diese Crawler. Entwurf, bitte prüfen.' },
     });
     if (seiten.every((x) => x.html_fast_leer)) m.push({
       id: 'html', titel: 'Texte im Quelltext der Seite lesbar machen',
       warum: 'Die abgerufenen Seiten enthalten fast keinen Text, die Inhalte entstehen vermutlich erst im Browser. Die meisten KI-Crawler führen kein JavaScript aus.',
-      tun: 'Fragen Sie Ihre Webdienstleisterin, ob die Texte ohne JavaScript im HTML stehen. Wenn nicht, braucht die Seite serverseitiges Rendern.',
+      tun: 'Frag deine Webdienstleisterin, ob die Texte ohne JavaScript im HTML stehen. Wenn nicht, braucht die Seite serverseitiges Rendern.',
       aufwand: 'abhängig von der Website, Webdienstleister', beleg: { stufe: 'technik', text: STUFE_BELEG.technik },
     });
     const ohneOrt = (s.ortsbezug ?? []).filter((o) => !o.startseite && o.name !== 'Schweiz');
     if (ohneOrt.length) m.push({
       id: 'ort', titel: `${wortliste(ohneOrt.map((o) => `«${o.wert}»`))} in Seitentitel und erste Zeilen schreiben`,
-      warum: `Auf Ihrer Startseite ${ohneOrt.length > 1 ? 'stehen' : 'steht'} ${wortliste(ohneOrt.map((o) => `«${o.wert}»`))} weder im Seitentitel noch in der Hauptüberschrift noch am Textanfang. In einer Studie wurden Seiten häufiger zitiert, deren Titel und Absätze zur gestellten Frage passen.`,
-      tun: `Nennen Sie im Titel und im ersten Satz, was Sie anbieten und wo, in den Worten Ihrer Kundschaft. Zum Beispiel: «${(betrieb.leistungen ?? [])[0] ?? 'Ihre Leistung'} in ${ort}».`,
+      warum: `Auf deiner Startseite ${ohneOrt.length > 1 ? 'stehen' : 'steht'} ${wortliste(ohneOrt.map((o) => `«${o.wert}»`))} weder im Seitentitel noch in der Hauptüberschrift noch am Textanfang. In einer Studie wurden Seiten häufiger zitiert, deren Titel und Absätze zur gestellten Frage passen.`,
+      tun: `Nenne im Titel und im ersten Satz, was du anbietest und wo, in den Worten deiner Kundschaft. Zum Beispiel: «${(betrieb.leistungen ?? [])[0] ?? 'Deine Leistung'} in ${ort}».`,
       aufwand: 'etwa 15 Minuten', beleg: { stufe: 'bedingt', text: `${STUFE_BELEG.bedingt} (Chen und Koudas 2026, Aggarwal 2024)` },
     });
     if (!seiten.some((x) => x.preise)) m.push({
       id: 'preise', titel: 'Preise oder einen Preisrahmen auf die Seite schreiben',
-      warum: 'Auf den geprüften Seiten steht kein Preis. Fragen nach den Kosten gehören zu den Fragen, die Ihre Kundschaft der KI stellt. Steht der Preis nicht auf Ihrer Seite, kann die KI ihn von dort nicht nennen.',
-      tun: 'Schreiben Sie Preise oder «ab»-Preise zu Ihren Hauptleistungen, mit Franken und in einem normalen Textabsatz, nicht nur in einem Bild.',
+      warum: 'Auf den geprüften Seiten steht kein Preis. Fragen nach den Kosten gehören zu den Fragen, die deine Kundschaft der KI stellt. Steht der Preis nicht auf deiner Seite, kann die KI ihn von dort nicht nennen.',
+      tun: 'Schreibe Preise oder «ab»-Preise zu deinen Hauptleistungen, mit Franken und in einem normalen Textabsatz, nicht nur in einem Bild.',
       aufwand: 'etwa 30 Minuten', beleg: { stufe: 'labor', text: `${STUFE_BELEG.labor} (Vishwakarma 2026)` },
     });
   }
@@ -126,15 +126,15 @@ export function massnahmen({ kennzahlen, betrieb, seitencheck, einschaetzung, ge
   const fehlt = (geprueft ?? []).filter((g) => g.betrieb_dort === 'nicht genannt' && g.laeufe >= mind).slice(0, 3);
   const steht = (geprueft ?? []).filter((g) => g.betrieb_dort === 'genannt').slice(0, 3);
   if (fehlt.length) m.push({
-    id: 'dritt', titel: `Auf ${wortliste(fehlt.map((g) => g.domain))} fehlt Ihr Betrieb`,
-    warum: `Diese Seiten wurden in den Antworten zitiert (${wortliste(fehlt.map((g) => `${g.domain}: ${g.laeufe} Antworten`))}) und nennen andere Betriebe Ihrer Branche, Ihren aber nicht.${steht.length ? ` Auf ${wortliste(steht.map((g) => g.domain))} stehen Sie.` : ''}`,
-    tun: `Legen Sie dort einen Eintrag an oder bitten Sie um Aufnahme, mit Name, Ort, Leistungen und Preisen gleich wie auf Ihrer Website.${fehlt[0].url && !/vertexaisearch/.test(fehlt[0].url) ? ` Zitiert wurde zum Beispiel ${fehlt[0].url}.` : ''} Prüfen Sie kurz von Hand, ob der Eintrag nicht unter anderem Namen läuft. Ein Eintrag allein garantiert keine Nennung.`,
+    id: 'dritt', titel: `Auf ${wortliste(fehlt.map((g) => g.domain))} fehlt dein Betrieb`,
+    warum: `Diese Seiten wurden in den Antworten zitiert (${wortliste(fehlt.map((g) => `${g.domain}: ${g.laeufe} Antworten`))}) und nennen andere Betriebe deiner Branche, deinen aber nicht.${steht.length ? ` Auf ${wortliste(steht.map((g) => g.domain))} stehen Sie.` : ''}`,
+    tun: `Lege dort einen Eintrag an oder bitte um Aufnahme, mit Name, Ort, Leistungen und Preisen gleich wie auf deiner Website.${fehlt[0].url && !/vertexaisearch/.test(fehlt[0].url) ? ` Zitiert wurde zum Beispiel ${fehlt[0].url}.` : ''} Prüfe kurz von Hand, ob der Eintrag nicht unter anderem Namen läuft. Ein Eintrag allein garantiert keine Nennung.`,
     aufwand: 'ein bis zwei Stunden', beleg: { stufe: 'hinweis', text: `${STUFE_BELEG.hinweis} (Chen 2025, Kumar 2026)` },
   });
   else if (!geprueft?.length && dritt.length) m.push({
     id: 'dritt', titel: `Eintrag bei ${wortliste(dritt.map(([d]) => d))} prüfen`,
-    warum: `Die Dienste zitieren ${wortliste(dritt.map(([d, n]) => `${d} (${n} Antworten)`))}. Wir haben nicht geprüft, ob Ihr Betrieb dort steht.`,
-    tun: 'Suchen Sie Ihren Betrieb auf diesen Seiten. Fehlt er oder sind die Angaben veraltet, ergänzen Sie Name, Ort, Leistungen und Preise gleich wie auf Ihrer Website. Ein Eintrag allein garantiert keine Nennung.',
+    warum: `Die Dienste zitieren ${wortliste(dritt.map(([d, n]) => `${d} (${n} Antworten)`))}. Wir haben nicht geprüft, ob dein Betrieb dort steht.`,
+    tun: 'Suche deinen Betrieb auf diesen Seiten. Fehlt er oder sind die Angaben veraltet, ergänze Name, Ort, Leistungen und Preise gleich wie auf deiner Website. Ein Eintrag allein garantiert keine Nennung.',
     aufwand: 'ein bis zwei Stunden', beleg: { stufe: 'hinweis', text: `${STUFE_BELEG.hinweis} (Chen 2025, Kumar 2026)` },
   });
 
@@ -142,18 +142,18 @@ export function massnahmen({ kennzahlen, betrieb, seitencheck, einschaetzung, ge
     if (!seiten.some((x) => x.datum_sichtbar)) m.push({
       id: 'datum', titel: 'Ein Datum der letzten Aktualisierung sichtbar machen',
       warum: 'Auf den geprüften Seiten steht kein Datum zur letzten Änderung. In einem Laborversuch wurden Seiten mit sichtbarem Aktualisierungsdatum häufiger zitiert.',
-      tun: 'Schreiben Sie bei Preisen, Öffnungszeiten und Angeboten «Stand: Monat Jahr» dazu und halten Sie es aktuell.',
+      tun: 'Schreibe bei Preisen, Öffnungszeiten und Angeboten «Stand: Monat Jahr» dazu und halte es aktuell.',
       aufwand: 'etwa 10 Minuten', beleg: { stufe: 'labor', text: `${STUFE_BELEG.labor} (Vishwakarma 2026)` },
     });
     if (!seiten.some((x) => x.schema_typen.some((t) => LOKAL_TYPEN.test(t)))) m.push({
-      id: 'schema', titel: 'Strukturierte Daten für Ihren Betrieb ergänzen',
-      warum: `In den geprüften Seiten steht kein Eintrag, der Ihren Betrieb mit Adresse und Öffnungszeiten beschreibt${seiten.some((x) => x.schema_typen.length) ? ` (gefunden: ${[...new Set(seiten.flatMap((x) => x.schema_typen))].slice(0, 4).join(', ')})` : ''}. Die Wirkung auf KI-Antworten ist in den Studien widersprüchlich.`,
-      tun: 'Lassen Sie den Baustein unten im Kopfbereich Ihrer Startseite einsetzen. Die mit BITTE ERGÄNZEN markierten Angaben müssen Sie selbst eintragen, wir erfinden keine.',
+      id: 'schema', titel: 'Strukturierte Daten für deinen Betrieb ergänzen',
+      warum: `In den geprüften Seiten steht kein Eintrag, der deinen Betrieb mit Adresse und Öffnungszeiten beschreibt${seiten.some((x) => x.schema_typen.length) ? ` (gefunden: ${[...new Set(seiten.flatMap((x) => x.schema_typen))].slice(0, 4).join(', ')})` : ''}. Die Wirkung auf KI-Antworten ist in den Studien widersprüchlich.`,
+      tun: 'Lass den Baustein unten im Kopfbereich deiner Startseite einsetzen. Die mit BITTE ERGÄNZEN markierten Angaben musst du selbst eintragen, wir erfinden keine.',
       aufwand: 'etwa 30 Minuten, Webdienstleister', beleg: { stufe: 'technik', text: 'Technische Voraussetzung, Studien widersprüchlich (Yu 2026, Martinez 2026)' },
       baustein: {
         titel: 'Strukturierte Daten (JSON-LD)', sprache: 'html',
         code: `<script type="application/ld+json">\n${JSON.stringify({ '@context': 'https://schema.org', '@type': 'LocalBusiness', name: betrieb.name, url: betrieb.domain ? `https://${betrieb.domain}` : 'BITTE ERGÄNZEN', address: { '@type': 'PostalAddress', streetAddress: 'BITTE ERGÄNZEN', postalCode: 'BITTE ERGÄNZEN', addressLocality: ort }, telephone: 'BITTE ERGÄNZEN', openingHours: 'BITTE ERGÄNZEN, zum Beispiel Mo-Fr 09:00-18:00' }, null, 2)}\n</script>`,
-        hinweis: 'Entwurf, bitte prüfen. Name, Ort und Adresse müssen genau so lauten wie auf Ihrer Website und in Ihren Einträgen.',
+        hinweis: 'Entwurf, bitte prüfen. Name, Ort und Adresse müssen genau so lauten wie auf deiner Website und in deinen Einträgen.',
       },
     });
     if (!seiten.some((x) => x.frage_antwort)) {
@@ -161,26 +161,26 @@ export function massnahmen({ kennzahlen, betrieb, seitencheck, einschaetzung, ge
       m.push({
         id: 'faq', titel: 'Häufige Fragen mit kurzen Antworten auf die Seite stellen',
         warum: 'Auf den geprüften Seiten fehlen Frage-Antwort-Blöcke. Die Studien dazu widersprechen sich, deshalb ist das die schwächste Empfehlung.',
-        tun: 'Beantworten Sie die Fragen, die Kundinnen wirklich stellen, in ein bis zwei Sätzen. Die Antworten müssen Sie selbst ausfüllen.',
+        tun: 'Beantworte die Fragen, die Kundinnen wirklich stellen, in ein bis zwei Sätzen. Die Antworten musst du selbst ausfüllen.',
         aufwand: 'etwa eine Stunde', beleg: { stufe: 'hinweis', text: `${STUFE_BELEG.hinweis} (Yu 2026, Vishwakarma 2026)` },
-        baustein: { titel: 'Entwurf für den Fragenteil', sprache: 'text', code: [...l.flatMap((x) => [`Was kostet ${x} in ${ort}?\nBITTE ERGÄNZEN: Preis oder Preisrahmen, Stand`, `Wie lange dauert ${x}?\nBITTE ERGÄNZEN`]), `Wo finde ich ${betrieb.name}?\nBITTE ERGÄNZEN: Adresse, Anreise, Öffnungszeiten`].join('\n\n'), hinweis: 'Nur Fragen. Alle Antworten stammen von Ihnen.' },
+        baustein: { titel: 'Entwurf für den Fragenteil', sprache: 'text', code: [...l.flatMap((x) => [`Was kostet ${x} in ${ort}?\nBITTE ERGÄNZEN: Preis oder Preisrahmen, Stand`, `Wie lange dauert ${x}?\nBITTE ERGÄNZEN`]), `Wo finde ich ${betrieb.name}?\nBITTE ERGÄNZEN: Adresse, Anreise, Öffnungszeiten`].join('\n\n'), hinweis: 'Nur Fragen. Alle Antworten stammen von dir.' },
       });
     }
     if (!seiten.some((x) => x.bewertungen_im_text || x.bewertung_schema)) m.push({
       id: 'bewertungen', titel: 'Bewertungen sammeln und auf der Seite zeigen',
       warum: 'Auf den geprüften Seiten stehen keine Kundenstimmen. Eine Studie zu Restaurants fand einen Zusammenhang zwischen der Zahl der Bewertungen und der Aufnahme in KI-Empfehlungen.',
-      tun: 'Bitten Sie zufriedene Kundschaft um eine Bewertung bei Google und zeigen Sie einige Stimmen auf Ihrer Website.',
+      tun: 'Bitte zufriedene Kundschaft um eine Bewertung bei Google und zeigen Sie einige Stimmen auf deiner Website.',
       aufwand: 'laufend, wenige Minuten pro Woche', beleg: { stufe: 'bedingt', text: `${STUFE_BELEG.bedingt}, Studie zu Restaurants (Pitenin 2026)` },
     });
   }
   // Textentwürfe aus dem Bericht (Sprachmodell, Fakten nur aus den Angaben, Lücken als Platzhalter).
   if (texte) {
-    const hinweis = 'Entwurf. Nur Angaben aus Ihrem Formular, alles in [BITTE ERGÄNZEN] fehlt und stammt von Ihnen. Vor dem Veröffentlichen lesen und anpassen.';
+    const hinweis = 'Entwurf. Nur Angaben aus deinem Formular, alles in [BITTE ERGÄNZEN] fehlt und stammt von dir. Vor dem Veröffentlichen lesen und anpassen.';
     const d = m.find((x) => x.id === 'dritt');
     if (d) d.baustein = { titel: 'Beschreibung für das Verzeichnis', sprache: 'text', code: texte.eintrag, hinweis };
     const f = m.find((x) => x.id === 'faq');
-    if (f && texte.faq?.length) { f.baustein = { titel: 'Entwurf für den Fragenteil', sprache: 'text', code: texte.faq.map((x) => `${x.frage}\n${x.antwort}`).join('\n\n'), hinweis }; f.tun = 'Prüfen Sie die Antworten und ergänzen Sie die markierten Stellen. Kürzen oder streichen Sie, was nicht stimmt.'; }
-    m.push({ id: 'ueber', titel: 'Abschnitt «Über uns» mit Art, Ort und Leistungen schreiben', warum: 'Die Dienste ordnen einen Betrieb anhand dessen ein, was auf der Seite über ihn steht. Ein kurzer Abschnitt mit Art, Ort und Leistungen macht die Zuordnung eindeutig.', tun: 'Setzen Sie den Abschnitt auf die Startseite oder auf eine Seite «Über uns» und ergänzen Sie die markierten Stellen.', aufwand: 'etwa 30 Minuten', beleg: { stufe: 'hinweis', text: `${STUFE_BELEG.hinweis} (Kumar 2026)` }, baustein: { titel: 'Entwurf «Über uns»', sprache: 'text', code: texte.ueber_uns, hinweis } });
+    if (f && texte.faq?.length) { f.baustein = { titel: 'Entwurf für den Fragenteil', sprache: 'text', code: texte.faq.map((x) => `${x.frage}\n${x.antwort}`).join('\n\n'), hinweis }; f.tun = 'Prüfe die Antworten und ergänze die markierten Stellen. Kürzen oder streiche, was nicht stimmt.'; }
+    m.push({ id: 'ueber', titel: 'Abschnitt «Über uns» mit Art, Ort und Leistungen schreiben', warum: 'Die Dienste ordnen einen Betrieb anhand dessen ein, was auf der Seite über ihn steht. Ein kurzer Abschnitt mit Art, Ort und Leistungen macht die Zuordnung eindeutig.', tun: 'Setze den Abschnitt auf die Startseite oder auf eine Seite «Über uns» und ergänze die markierten Stellen.', aufwand: 'etwa 30 Minuten', beleg: { stufe: 'hinweis', text: `${STUFE_BELEG.hinweis} (Kumar 2026)` }, baustein: { titel: 'Entwurf «Über uns»', sprache: 'text', code: texte.ueber_uns, hinweis } });
   }
   return m;
 }
@@ -188,7 +188,7 @@ export function massnahmen({ kennzahlen, betrieb, seitencheck, einschaetzung, ge
 export function auswerten({ bericht, betrieb, seitencheck }) {
   const einschaetzung = einschaetzen(bericht.kennzahlen);
   if (betrieb.modus === 'kurz') einschaetzung.hinweise.unshift('Das ist ein Kurzcheck: Gemini und Perplexity, jede Frage einmal. ChatGPT und die Google-Übersicht fehlen, die Schwankung zwischen Antworten ist nicht sichtbar. Der Vollcheck misst gründlicher.');
-  if (!betrieb.region) einschaetzung.hinweise.push('Sie haben keine Region angegeben, gemessen wurde deshalb nur mit Ihrem Ort.');
+  if (!betrieb.region) einschaetzung.hinweise.push('Du hast keine Region angegeben, gemessen wurde deshalb nur mit deinem Ort.');
   const ks = bericht.konkurrenz_seiten ?? [];
   const eigeneSeiten = seitencheck && !seitencheck.keine_website ? seitencheck.seiten ?? [] : [];
   if (ks.length >= 2 && eigeneSeiten.length) {
@@ -202,7 +202,7 @@ export function auswerten({ bericht, betrieb, seitencheck }) {
       ['Frage-Antwort-Blöcke', (k) => k.faq, !start.frage_antwort],
       ['Bewertungen', (k) => k.bewertungen, !start.bewertungen_im_text && !start.bewertung_schema],
     ].map(([n, f, fehlt]) => [n, ks.filter(f).length, fehlt]).filter(([, c, fehlt]) => fehlt && c >= Math.ceil(ks.length / 2));
-    if (merkmale.length) einschaetzung.hinweise.push(`Wir haben die Startseiten der am häufigsten genannten Mitbewerber geöffnet (${namen}). ${merkmale.map(([n, c]) => `${wort(c)} zeigen ${n}`).join('; ')}. Ihre Startseite zeigt das nicht. Das ist ein Vergleich von drei Seiten und kein Beleg für eine Ursache.`);
+    if (merkmale.length) einschaetzung.hinweise.push(`Wir haben die Startseiten der am häufigsten genannten Mitbewerber geöffnet (${namen}). ${merkmale.map(([n, c]) => `${wort(c)} zeigen ${n}`).join('; ')}. Deine Startseite zeigt das nicht. Das ist ein Vergleich von drei Seiten und kein Beleg für eine Ursache.`);
   }
   return { einschaetzung, massnahmen: massnahmen({ kennzahlen: bericht.kennzahlen, betrieb, seitencheck, einschaetzung, geprueft: bericht.drittseiten, texte: bericht.texte }) };
 }

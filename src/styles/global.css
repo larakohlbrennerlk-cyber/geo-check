@@ -359,3 +359,21 @@ body.start ::selection { background: #f2c9c0; color: #151515; }
 .s-vorschau .s-hinweis { margin: 0; }
 .s-bsp .s-vorschau .s-hinweis { border: 0; padding: 0; }
 .s-einsch { background: var(--akzent-hell); border-radius: 12px; padding: 0.9rem 1rem; display: grid; gap: 0.5rem; } .s-einsch .s-vkopf { margin: 0; } .s-einsch .s-vsatz { color: var(--text); } .s-einsch .s-pille { background: #fff; }
+
+/* Startseite: Blöcke bündig, Vorschau als Papierbogen */
+.s-form { max-width: none; }
+@media (min-width: 960px) {
+  .s-hero { align-items: stretch; }
+  .s-bsp { position: static; margin-top: 0; display: flex; flex-direction: column; }
+  .s-bsp .s-fakt { padding-top: 0.4rem; }
+  .s-bsp .s-vorschau { flex: 1; }
+}
+.s-bsp .s-vorschau { position: relative; border: 1px solid #e2dfd8; border-radius: 4px; background: #fff; padding: 2rem 2rem 1.5rem; margin-top: 1.75rem; box-shadow: 0 1px 2px rgb(21 21 21 / 0.08), 0 22px 40px -22px rgb(21 21 21 / 0.3); align-content: start; }
+.s-bsp .s-vorschau::before { content: ""; position: absolute; inset: 0; transform: translate(7px, 7px); background: #ece9e2; border: 1px solid #e2dfd8; border-radius: 4px; z-index: -1; }
+.s-bsp { isolation: isolate; }
+.s-bsp .s-vtitel { font-size: 1rem; font-weight: 600; font-family: 'Geist Variable', sans-serif; color: var(--text-leise); padding-bottom: 0.9rem; border-bottom: 1px solid var(--linie); }
+.s-bsp .s-vdienste div { border-radius: 4px; }
+.s-bsp .s-einsch { border-radius: 4px; }
+.s-bsp .s-vliste li { border-radius: 4px; }
+.s-bsp .s-vorschau .s-hinweis { margin-top: auto; padding-top: 1rem; }
+.s-bsp .s-vorschau { display: flex; flex-direction: column; gap: 0.9rem; } .s-bsp .s-vorschau .s-vdienste { display: grid; }

@@ -1,13 +1,13 @@
 ---
 import Base from '../layouts/Base.astro';
 ---
-<Base title="GEO-Check: Nennt die KI Ihren Betrieb?" start>
+<Base title="GEO-Check: Nennt die KI deinen Betrieb?" start>
   <div class="s-hero">
     <section class="s-text">
       <h1>Wer in der KI-Antwort steht, <em>bekommt den Auftrag.</em></h1>
-      <p class="lead">Wir prüfen, ob ChatGPT, Gemini und Perplexity Ihren Betrieb nennen, wenn Kundschaft nach Ihrer Branche fragt.</p>
+      <p class="lead">Wir prüfen, ob ChatGPT, Gemini und Perplexity deinen Betrieb nennen, wenn Kundschaft nach deiner Branche fragt.</p>
       <form id="check" class="s-form" aria-labelledby="formtitel" novalidate>
-        <h2 id="formtitel" class="s-formtitel">Ihr Betrieb</h2>
+        <h2 id="formtitel" class="s-formtitel">Dein Betrieb</h2>
         <div class="s-gitter">
           <div class="feld voll">
             <label for="name">Name des Betriebs</label>
@@ -31,7 +31,7 @@ import Base from '../layouts/Base.astro';
         <p class="hilfe" id="vorschlag-status" role="status"></p>
 
         <div id="schritt2" hidden>
-          <p class="s-zwischen">Stimmt das? Wir haben Folgendes vorgeschlagen. Sie können alles ändern.</p>
+          <p class="s-zwischen">Stimmt das? Wir haben Folgendes vorgeschlagen. Du kannst alles ändern.</p>
           <div class="zeile">
             <div class="feld"><label for="beruf">Berufsbezeichnung (Einzahl)</label><input id="beruf" name="beruf" placeholder="Schreinerei" /></div>
             <div class="feld"><label for="berufe">Berufsbezeichnung (Mehrzahl)</label><input id="berufe" name="berufe" placeholder="Schreinereien" /></div>
@@ -48,12 +48,12 @@ import Base from '../layouts/Base.astro';
               <input name="leistung" aria-label="Leistung 2" />
               <input name="leistung" aria-label="Leistung 3" />
             </div>
-            <span class="hilfe">So, wie Ihre Kundschaft danach fragt.</span>
+            <span class="hilfe">So, wie deine Kundschaft danach fragt.</span>
           </fieldset>
           <fieldset class="feld" id="themen-feld" hidden>
             <legend>Themen, bei denen wir messen</legend>
             <div id="themen" class="themenliste"></div>
-            <span class="hilfe">Nur im Vollcheck. Bitte streichen Sie, was nicht zu Ihrem Betrieb passt.</span>
+            <span class="hilfe">Nur im Vollcheck. Bitte streiche, was nicht zu deinem Betrieb passt.</span>
           </fieldset>
           <fieldset class="feld">
             <legend>Umfang</legend>
@@ -72,14 +72,14 @@ import Base from '../layouts/Base.astro';
         <p>der regionalen Anbieter und Spezialisten tauchten in rund 37’000 KI-Abfragen kein einziges Mal auf. <a class="extern" href="https://doi.org/10.48550/arxiv.2605.27439" target="_blank" rel="noopener noreferrer">Jack et al. 2026</a>, Preprint ohne Begutachtung, nicht aus der Schweiz.</p>
       </div>
       <div class="s-vorschau" role="img" aria-label="Vorschau des Berichts mit Einschätzung, Zahlen je Dienst und Massnahmen, Beispiel mit erfundenen Zahlen">
-        <p class="s-vtitel">Das bekommen Sie: Zahlen und eine Einschätzung</p>
+        <p class="s-vtitel">Das bekommst du: Zahlen und eine Einschätzung</p>
         <div class="s-vdienste"><div><span>Gemini</span><b>58 %</b></div><div><span>Perplexity</span><b>17 %</b></div></div>
         <div class="s-einsch">
           <p class="s-vkopf"><strong>Was das Ergebnis heisst</strong><span class="s-pille">Teilweise sichtbar</span></p>
-          <p class="s-vsatz">Die Dienste nennen Ihren Betrieb bei einem Teil der Fragen. Gemini nennt Sie deutlich öfter als Perplexity. Stattdessen werden vor allem zwei Mitbewerber genannt.</p>
+          <p class="s-vsatz">Die Dienste nennen deinen Betrieb bei einem Teil der Fragen. Gemini nennt dich deutlich öfter als Perplexity. Stattdessen werden vor allem zwei Mitbewerber genannt.</p>
         </div>
-        <p class="s-vkopf"><strong>Was Sie tun können</strong></p>
-        <ul class="s-vliste"><li><span class="s-box"></span>Preise auf der Startseite nennen<em>etwa 30 Minuten</em></li><li><span class="s-box"></span>Eintrag auf einem Verzeichnis ergänzen<em>etwa 20 Minuten</em></li></ul>
+        <p class="s-vkopf"><strong>Was du tun kannst</strong></p>
+        <ul class="s-vliste"><li><span class="s-box"></span>Preise auf der Startseite nennen<em>etwa 30 Minuten</em></li><li><span class="s-box"></span>Eintrag auf einem Verzeichnis ergänzen<em>etwa 20 Minuten</em></li><li><span class="s-box"></span>Datum der letzten Änderung zeigen<em>etwa 10 Minuten</em></li></ul>
         <p class="s-hinweis">Beispiel mit erfundenen Zahlen.</p>
       </div>
     </aside>
@@ -87,7 +87,7 @@ import Base from '../layouts/Base.astro';
   <section class="s-drei" aria-label="Ablauf">
     <div><h2>Angaben</h2><p>Name, Website und Ort. Wir schlagen Branche und Leistungen vor.</p></div>
     <div><h2>Wir fragen die KI</h2><p>Jede Kundenfrage mehrmals, weil die Antworten jedes Mal anders ausfallen.</p></div>
-    <div><h2>Ihr Bericht</h2><p>Wer genannt wird, wer nicht, und was Sie tun können. Privater Link, nach 30 Tagen gelöscht.</p></div>
+    <div><h2>Dein Bericht</h2><p>Wer genannt wird, wer nicht, und was du tun kannst. Privater Link, nach 30 Tagen gelöscht.</p></div>
   </section>
 </Base>
 
@@ -125,7 +125,7 @@ import Base from '../layouts/Base.astro';
       l.append(c, n); d.append(l);
       if (t.grund) { const p = document.createElement('p'); p.className = 'hilfe'; p.textContent = t.grund; d.append(p); }
       const ul = document.createElement('ul'); ul.className = 'fragen';
-      t.fragen.forEach((q) => { const li = document.createElement('li'); li.textContent = q[0].replaceAll('{ort}', g('ort') || 'Ihr Ort'); ul.append(li); });
+      t.fragen.forEach((q) => { const li = document.createElement('li'); li.textContent = q[0].replaceAll('{ort}', g('ort') || 'Dein Ort'); ul.append(li); });
       d.append(ul); themenBox.append(d);
     });
     umfangZeigen();
@@ -145,11 +145,11 @@ import Base from '../layouts/Base.astro';
         (f.elements.namedItem('berufe') as HTMLInputElement).value = v.berufe || '';
         leistungsfelder().forEach((x, i) => { x.value = v.leistungen?.[i] || ''; });
         stand = { welcher: v.welcher, einen_guten: v.einen_guten, themen: v.themen || [] };
-        status.textContent = v.sicher ? `Vorschlag aus Ihrer Website. Bitte prüfen und anpassen.` : `Vorschlag nur aus Name und Ort, daher unsicher. Bitte prüfen und anpassen.`;
+        status.textContent = v.sicher ? `Vorschlag aus deiner Website. Bitte prüfen und anpassen.` : `Vorschlag nur aus Name und Ort, daher unsicher. Bitte prüfen und anpassen.`;
       }
       themenZeigen(); schritt2.hidden = false;
       sessionStorage.setItem('geo-code', g('code'));
-    } catch { status.textContent = 'Keine Verbindung. Sie können die Angaben von Hand eintragen.'; schritt2.hidden = false; }
+    } catch { status.textContent = 'Keine Verbindung. Du kannst die Angaben von Hand eintragen.'; schritt2.hidden = false; }
     knopf.disabled = false; knopf.textContent = 'Vorschlag neu erstellen';
   });
   f.addEventListener('input', (e) => { const n = (e.target as HTMLInputElement).name; if (n === 'region' || n === 'ort' || n === 'modus') umfangZeigen(); });

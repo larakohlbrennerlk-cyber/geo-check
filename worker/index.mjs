@@ -59,7 +59,7 @@ async function neuerAuftrag(request, env) {
   const { b, fehlt } = pruefen(e);
   const vollCodes = String(env.VOLL_CODES || '').split(',').map((x) => x.trim()).filter(Boolean);
   const modus = e.modus === 'voll' ? 'voll' : 'kurz';
-  if (modus === 'voll' && !vollCodes.includes(code)) return json({ fehler: 'Der Vollcheck ist nur mit einem besonderen Einladungscode möglich. Bitte starten Sie den Kurzcheck.' }, 403, cors(env));
+  if (modus === 'voll' && !vollCodes.includes(code)) return json({ fehler: 'Der Vollcheck ist nur mit einem besonderen Einladungscode möglich. Bitte starte den Kurzcheck.' }, 403, cors(env));
   if (fehlt.length) return json({ fehler: `Angaben fehlen oder sind ungültig: ${fehlt.join(', ')}` }, 400, cors(env));
   const heute = (await env.DB.prepare("SELECT COUNT(*) AS n FROM auftraege WHERE erstellt >= date('now')").first()).n;
   if (heute >= Number(env.TAGESLIMIT || 5)) return json({ fehler: 'Das Tageslimit für Checks ist erreicht. Bitte morgen wieder versuchen.' }, 429, cors(env));
@@ -100,7 +100,7 @@ async function neuerVorschlag(request, env) {
   const name = text(e?.name, 120), ort = text(e?.ort, 80), domain = text(e?.domain, 200).replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/^www\./, '');
   if (!name || !ort) return json({ fehler: 'Name und Ort fehlen.' }, 400, cors(env));
   if (domain && !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(domain)) return json({ fehler: 'Die Website-Adresse ist ungültig.' }, 400, cors(env));
-  try { return json(await vorschlag({ name, ort, domain }), 200, cors(env)); } catch (err) { return json({ fehler: 'Der Vorschlag ist fehlgeschlagen. Sie können die Angaben von Hand eintragen.', detail: String(err.message || err).slice(0, 200) }, 502, cors(env)); }
+  try { return json(await vorschlag({ name, ort, domain }), 200, cors(env)); } catch (err) { return json({ fehler: 'Der Vorschlag ist fehlgeschlagen. Du kannst die Angaben von Hand eintragen.', detail: String(err.message || err).slice(0, 200) }, 502, cors(env)); }
 }
 
 async function stand(id, env) {
