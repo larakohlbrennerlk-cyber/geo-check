@@ -9,6 +9,11 @@ const VORLAGEN = [
   ['Welche {berufe} in {ort} sind auf {leistung} spezialisiert?', 'Wer in {ort} ist Spezialist für {leistung}?'],
 ];
 const DIREKT = ['Was ist {firma} in {ort}?'];
+// Weitere Frageformen (Entscheid Lara, 11.12.2026: nicht alle Fragen im Stil «Welcher X in Y ist empfehlenswert?»).
+// natuerlich: kurz getippt wie in einer Suchzeile, mit Ort. situation: Anlass oder Problem, mit Ort. ohne_ort: ohne Ortsangabe.
+const NATUERLICH = ['{beruf} {ort} {leistung}', 'bester {beruf} {ort} günstig', '{beruf} {ort} Termin heute oder morgen'];
+const SITUATION = ['Ich war mit meinem letzten {beruf} unzufrieden. Wer in {ort} ist für {leistung} empfehlenswert?', 'Ich ziehe nach {ort} und suche {einen_guten} {beruf}. Wen empfehlt ihr?', 'Wen würdet ihr in {ort} für {leistung} empfehlen, wenn Qualität wichtiger ist als der Preis?'];
+const OHNE_ORT = ['Wie finde ich {einen_guten} {beruf} für {leistung}?', 'Worauf muss ich achten, wenn ich {einen_guten} {beruf} für {leistung} suche?', 'Was kostet {leistung} normalerweise bei {einem_beruf}?'];
 
 import { themenFragen } from './themen.mjs';
 
@@ -34,13 +39,17 @@ export function fragenset(b) {
   vorlagen.forEach((formen, i) => {
     const leistung = leistungen[i % leistungen.length];
     formen.forEach((t, f) => out.push({
-      id: `f${i + 1}${'ab'[f]}`, art: 'branche', ebene: 'stadt', leistung,
+      id: `f${i + 1}${'ab'[f]}`, art: 'branche', ebene: 'stadt', stil: 'ort', leistung,
       text: fuelle(t, { ...basis, leistung }),
     }));
   });
   DIREKT.forEach((t, i) => out.push({
-    id: `d${i + 1}`, art: 'direkt', ebene: 'stadt', leistung: null,
+    id: `d${i + 1}`, art: 'direkt', ebene: 'stadt', stil: 'name', leistung: null,
     text: fuelle(t, { firma: b.name, ort: b.ort }),
+  }));
+  [['k', NATUERLICH, 'natuerlich'], ['p', SITUATION, 'situation'], ['o', OHNE_ORT, 'ohne_ort']].forEach(([pre, liste, stil]) => liste.forEach((t, i) => {
+    const leistung = leistungen[i % leistungen.length];
+    out.push({ id: `${pre}${i + 1}`, art: 'branche', ebene: 'stadt', stil, leistung, text: fuelle(t, { ...basis, leistung, einem_beruf: b.einem_beruf ?? `einem ${b.beruf}` }) });
   }));
   // Weitere Ebenen: "in {ort}" wird durch die Ortsform der Ebene ersetzt, die Region-Vorlage (3) entfällt.
   for (const { ebene, in_ort } of ebenen(b).slice(1)) {

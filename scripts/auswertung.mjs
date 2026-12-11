@@ -72,7 +72,7 @@ export function bericht(b, laeufe) {
   // laeufe: [{dienst, frage, antwort, ausw}]
   const proDienst = {};
   for (const l of laeufe) {
-    const p = (proDienst[l.dienst] ??= { laeufe: 0, genannt: 0, unsicher: 0, fehler: 0, ohne_uebersicht: 0, nach_frage: {}, nach_ebene: {}, nach_thema: {}, konkurrenz: {}, quellen: {} });
+    const p = (proDienst[l.dienst] ??= { laeufe: 0, genannt: 0, unsicher: 0, fehler: 0, ohne_uebersicht: 0, nach_frage: {}, nach_ebene: {}, nach_stil: {}, nach_thema: {}, konkurrenz: {}, quellen: {} });
     if (l.fehler) { p.fehler++; continue; }
     if (l.antwort.keine_uebersicht) { p.ohne_uebersicht++; continue; }
     if (l.frage.art === 'thema') { // Themenläufe zählen nur im Themenabschnitt, nicht in der Hauptzahl.
@@ -81,11 +81,18 @@ export function bericht(b, laeufe) {
       for (const q of l.antwort.quellen) { const h = q.domain || host(q.url); if (h) t.quellen[h] = (t.quellen[h] || 0) + 1; }
       continue;
     }
+    if (l.frage.stil === 'ohne_ort') { // Fragen ohne Ortsangabe zählen nicht in die Hauptzahl, nur in «nach Frageform».
+      const f0 = (p.nach_frage[l.frage.id] ??= { laeufe: 0, genannt: 0 }); f0.laeufe++; if (l.ausw.genannt) f0.genannt++;
+      const s0 = (p.nach_stil.ohne_ort ??= { laeufe: 0, genannt: 0 }); s0.laeufe++; if (l.ausw.genannt) s0.genannt++;
+      for (const q of l.antwort.quellen) { const h = q.domain || host(q.url); if (h) p.quellen[h] = (p.quellen[h] || 0) + 1; }
+      continue;
+    }
     p.laeufe++;
     if (l.ausw.genannt) p.genannt++;
     if (l.ausw.status === 'unsicher') p.unsicher++;
     const f = (p.nach_frage[l.frage.id] ??= { laeufe: 0, genannt: 0 }); f.laeufe++; if (l.ausw.genannt) f.genannt++;
     const eb = (p.nach_ebene[l.frage.art === 'direkt' ? 'direkt' : l.frage.ebene ?? 'stadt'] ??= { laeufe: 0, genannt: 0 }); eb.laeufe++; if (l.ausw.genannt) eb.genannt++;
+    const st = (p.nach_stil[l.frage.stil ?? (l.frage.art === 'direkt' ? 'name' : l.frage.ebene ?? 'stadt')] ??= { laeufe: 0, genannt: 0 }); st.laeufe++; if (l.ausw.genannt) st.genannt++;
     for (const x of l.ausw.firmen) if (!x.ist_ziel && x.gleiche_branche !== false) { const nm = karte.get(x.name) ?? x.name; p.konkurrenz[nm] = (p.konkurrenz[nm] || 0) + 1; }
     for (const q of l.antwort.quellen) { const h = q.domain || host(q.url); if (h) p.quellen[h] = (p.quellen[h] || 0) + 1; }
   }

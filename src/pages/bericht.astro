@@ -62,14 +62,31 @@ import Base from '../layouts/Base.astro';
     return `<section class="abschnitt" id="dienste"><h2>Wie oft wirst du genannt?</h2><p>So oft nennt jeder Dienst deinen Betrieb, wenn jemand nach einem Betrieb deiner Branche in deinem Ort fragt. Jede Frage wurde mehrmals gestellt, weil die Antworten jedes Mal anders ausfallen.</p><div class="erklaer"><p><strong>Genannt</strong> heisst: Wer diesem Dienst die Frage stellt, liest deinen Betrieb in der Antwort und kann dich anrufen oder deine Website öffnen.</p><p><strong>Nicht genannt</strong> heisst: Er liest nur die Mitbewerber. Der Dienst zeigt dich nicht an einer schlechteren Stelle, sondern gar nicht.</p></div><div class="dienste">${kacheln}</div></section>`;
   }
 
+  const STIL: Record<string, string> = { name: 'Mit deinem Namen in der Frage', ort: 'Mit Ort, als ganze Frage formuliert', natuerlich: 'Mit Ort, kurz getippt wie in einer Suchzeile', situation: 'Mit Ort, als Situation geschildert', ohne_ort: 'Ohne Ortsangabe', stadt: 'Mit Ort, als ganze Frage formuliert', region: 'Mit Region statt Ort', kanton: 'Mit Kanton', schweiz: 'Für die ganze Schweiz' };
+  function stile(k: any, b: any) {
+    const ds = Object.keys(k).filter((d) => k[d].laeufe);
+    const keys = ['name', 'ort', 'stadt', 'natuerlich', 'situation', 'region', 'kanton', 'schweiz', 'ohne_ort'].filter((x) => ds.some((d) => k[d].nach_stil?.[x]?.laeufe));
+    if (!keys.length) return '';
+    const rate = (x: string) => { let g = 0, l = 0; for (const d of ds) { const v = k[d].nach_stil?.[x]; if (v) { g += v.genannt; l += v.laeufe; } } return l ? g / l : null; };
+    const mitRate = keys.filter((x) => x !== 'name').map((x) => [x, rate(x)] as [string, number | null]).filter(([, r]) => r !== null) as [string, number][];
+    let satz = '';
+    if (mitRate.length >= 2) {
+      const sort = [...mitRate].sort((a, c) => c[1] - a[1]);
+      const best = sort[0], schlecht = sort[sort.length - 1];
+      if (best[1] !== schlecht[1]) satz = `<p><strong>Am häufigsten</strong> wirst du genannt, wenn die Frage «${esc(STIL[best[0]])}» lautet (${Math.round(best[1] * 100)} % der Antworten). <strong>Am seltensten</strong> bei «${esc(STIL[schlecht[0]])}» (${Math.round(schlecht[1] * 100)} %).</p>`;
+    }
+    const kopf = ds.map((d) => `<th scope="col" class="r">${esc(NAMEN[d] ?? d)}</th>`).join('');
+    const zeilen = keys.map((x) => `<tr><th scope="row">${esc(STIL[x])}</th>${ds.map((d) => { const v = k[d].nach_stil?.[x]; return `<td class="r zahl">${v?.laeufe ? `${v.genannt} von ${v.laeufe}` : '-'}</td>`; }).join('')}</tr>`).join('');
+    const hinweis = keys.includes('ohne_ort') ? '<p class="klein">Ohne Ortsangabe kennen die Dienste deinen Standort nicht. Dort zeigt die Zahl, ob du auch ohne Ort auftauchst. Sie zählt nicht in die Hauptzahl oben.</p>' : '';
+    return `<section class="abschnitt" id="stile"><h2>Wo du gut abschneidest und wo nicht</h2><p>Kundinnen und Kunden stellen dieselbe Frage auf verschiedene Weise. Wir haben die Fragen in Formen aufgeteilt und zählen je Form, wie oft ${esc(b.name)} genannt wurde.</p>${satz}<div class="scroll"><table class="tabelle"><thead><tr><th scope="col">Frageform</th>${kopf}</tr></thead><tbody>${zeilen}</tbody></table></div>${hinweis}</section>`;
+  }
+
   function gefragt(k: any, fragen: any[] | undefined, b: any) {
     if (!fragen?.length) return `<section class="abschnitt" id="fragen"><h2>Nach was gefragt wurde</h2><p class="klein">Bei diesem älteren Bericht sind die Fragetexte nicht gespeichert. Neue Messungen zeigen sie hier mit dem Ergebnis je Frage.</p></section>`;
     const ds = Object.keys(k).filter((d) => k[d].laeufe);
-    const gruppen: [string, any[]][] = [
-      [`Fragen, wie deine Kundschaft sie stellt (ohne deinen Namen)`, fragen.filter((f) => f.art !== 'direkt' && f.art !== 'thema')],
-      [`Frage mit deinem Namen`, fragen.filter((f) => f.art === 'direkt')],
-      [`Fragen zu zusätzlichen Themen`, fragen.filter((f) => f.art === 'thema')],
-    ];
+    const reihe = ['ort', 'natuerlich', 'situation', 'ohne_ort', 'name', 'thema'];
+    const sk = (f: any) => (f.art === 'thema' ? 'thema' : f.art === 'direkt' ? 'name' : f.stil ?? 'ort');
+    const gruppen: [string, any[]][] = reihe.map((x) => [x === 'thema' ? 'Fragen zu zusätzlichen Themen' : STIL[x], fragen.filter((f) => sk(f) === x)] as [string, any[]]);
     const zelle = (d: string, f: any) => { const v = k[d].nach_frage?.[f.id]; return v?.laeufe ? `${v.genannt} von ${v.laeufe}` : 'nicht gefragt'; };
     const tabelle = (liste: any[]) => `<div class="scroll"><table class="tabelle"><thead><tr><th scope="col">Frage</th>${ds.map((d) => `<th scope="col" class="r">${esc(NAMEN[d] ?? d)}</th>`).join('')}</tr></thead><tbody>${liste.map((f) => `<tr><th scope="row">${esc(f.text)}</th>${ds.map((d) => `<td class="r zahl">${zelle(d, f)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
     const teile = gruppen.filter(([, l]) => l.length).map(([t, l]) => `<h3>${esc(t)}</h3>${tabelle(l)}`).join('');
@@ -159,7 +176,7 @@ import Base from '../layouts/Base.astro';
       else {
         const r = auswerten({ bericht: d.bericht, betrieb: b, seitencheck: d.seitencheck });
         html += einschaetzungHtml(r.einschaetzung, r.massnahmen[0]?.titel ?? '') + massnahmenHtml(r.massnahmen, !!d.seitencheck && !d.seitencheck.keine_website);
-        html += konkurrenzQuellen(k) + dienste(k, b) + gefragt(k, d.bericht.fragen, b);
+        html += konkurrenzQuellen(k) + dienste(k, b) + stile(k, b) + gefragt(k, d.bericht.fragen, b);
         feinheiten = `<details class="alle-details" id="details"><summary><span>Weitere Zahlen</span><span class="klein">nach Frageart und Thema, für alle, die genauer hinschauen</span></summary>${nachEbene(k)}${themen(k, Object.fromEntries((b.themen ?? []).map((t: any) => [t.id, t.name])))}</details>`;
       }
     } else if (d.status !== 'fertig') html += '<section class="abschnitt"><div class="skelett"></div></section>';
