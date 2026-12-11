@@ -177,3 +177,24 @@ fieldset.feld { border: 0; padding: 0; margin: 0; }
   .intro > :nth-child(2) { animation-delay: 0.06s; } .intro > :nth-child(3) { animation-delay: 0.12s; } .intro > :nth-child(4) { animation-delay: 0.18s; }
   @keyframes ein { from { opacity: 0; transform: translateY(12px); } }
 }
+
+
+/* Bericht: Einschätzung, Massnahmen, Details */
+.einschaetzung { padding-top: 2.5rem; max-width: 46rem; }
+.urteil { font-family: 'Bricolage Grotesque Variable', sans-serif; font-size: clamp(2.2rem, 5vw, 3.2rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; color: var(--akzent); max-width: none; }
+.urteil-kurz { font-size: 1.15rem; margin-top: -0.4rem; }
+.saetze { display: grid; gap: 0.6rem; }
+.notizen { margin: 0; padding-left: 1.1rem; color: var(--text-leise); font-size: 0.92rem; display: grid; gap: 0.3rem; }
+.klein-hinweis { color: var(--text-leise); font-size: 0.85rem; }
+.massnahmen { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; max-width: 52rem; }
+.massnahme { display: grid; grid-template-columns: 3rem 1fr; gap: 0.75rem; padding-block: 1.5rem; border-top: 1px solid var(--linie); }
+.massnahme:first-child { border-top: 0; padding-top: 0.5rem; }
+.massnahme .nr { font-family: 'Bricolage Grotesque Variable', sans-serif; font-size: 2.2rem; line-height: 1; font-weight: 700; color: var(--akzent); }
+.massnahme h3 { font-size: 1.2rem; margin-bottom: 0.4rem; }
+.massnahme .warum { color: var(--text-leise); }
+.massnahme .tun { margin-top: 0.5rem; }
+.meta-zeile { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin-top: 0.7rem; font-size: 0.88rem; color: var(--text-leise); max-width: none; }
+.baustein { margin-top: 0.9rem; border: 1px solid var(--linie); border-radius: var(--r); padding: 0.75rem 1rem; background: var(--flaeche); }
+.baustein summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+.baustein pre { margin: 0.75rem 0; padding: 0.9rem; overflow-x: auto; background: var(--bg); border-radius: var(--r); font-size: 0.85rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+.details-kopf { margin-top: 4.5rem; padding-top: 2rem; border-top: 2px solid var(--text); display: grid; gap: 0.5rem; }

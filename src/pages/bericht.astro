@@ -9,6 +9,7 @@ import Base from '../layouts/Base.astro';
 </Base>
 
 <script>
+  import { auswerten } from '../lib/einschaetzung.mjs';
   const API = 'https://geo-check-api.lara-kohlbrenner-lk.workers.dev';
   const NAMEN: Record<string, string> = { openai: 'ChatGPT', gemini: 'Gemini', perplexity: 'Perplexity', google_ki: 'Google-KI-Übersicht' };
   const EBENEN: Record<string, string> = { stadt: 'Ort', region: 'Region', kanton: 'Kanton', schweiz: 'Schweiz', direkt: 'Frage nach dem Namen' };
@@ -78,6 +79,23 @@ import Base from '../layouts/Base.astro';
     return `<section class="abschnitt"><h2>Ihre Website</h2><p>Geprüft wurden ${seiten} Seite${seiten === 1 ? '' : 'n'} aus der Sitemap (${esc(s.sitemap ?? 'keine Angabe')}). Jeder Befund nennt, wie gut die Empfehlung belegt ist. Die meisten Belege stammen aus Studien ohne Begutachtung, keine aus der Schweiz.</p>${befunde}${ort}</section>`;
   }
 
+  function einschaetzungHtml(e: any) {
+    const wort = e.stufe ? e.stufe.wort : 'Noch keine Einschätzung';
+    const kurz = e.stufe ? e.stufe.kurz : 'Es liegen zu wenige auswertbare Antworten vor.';
+    const saetze = e.saetze.map((x: string) => `<p>${esc(x)}</p>`).join('');
+    const hinweise = e.hinweise.length ? `<ul class="notizen">${e.hinweise.map((h: string) => `<li>${esc(h)}</li>`).join('')}</ul>` : '';
+    return `<section class="abschnitt einschaetzung" aria-labelledby="es-titel"><h2 id="es-titel">Was das Ergebnis heisst</h2><p class="urteil">${esc(wort)}</p><p class="urteil-kurz">${esc(kurz)}</p><div class="saetze">${saetze}</div>${hinweise}<p class="klein-hinweis">Die Einteilung ist unsere eigene und kein geprüfter Messwert. Die Zahlen sind eine Momentaufnahme.</p></section>`;
+  }
+
+  function massnahmenHtml(m: any[], hatWebsite: boolean) {
+    if (!m.length) return `<section class="abschnitt" aria-labelledby="ma-titel"><h2 id="ma-titel">Was Sie tun können</h2><p>${hatWebsite ? 'Bei den geprüften Punkten haben wir nichts gefunden, das wir empfehlen würden.' : 'Ohne Website-Angabe können wir keine Massnahmen für die Seite ableiten.'}</p></section>`;
+    const zeilen = m.map((x, i) => {
+      const baustein = x.baustein ? `<details class="baustein"><summary>${esc(x.baustein.titel)} zum Kopieren</summary><p class="hilfe">${esc(x.baustein.hinweis)}</p><pre class="mono"><code>${esc(x.baustein.code)}</code></pre><button type="button" class="neben kopieren">Kopieren</button></details>` : '';
+      return `<li class="massnahme"><span class="nr" aria-hidden="true">${i + 1}</span><div><h3>${esc(x.titel)}</h3><p class="warum">${esc(x.warum)}</p><p class="tun">${esc(x.tun)}</p><p class="meta-zeile"><span><strong>Aufwand:</strong> ${esc(x.aufwand)}</span><span><strong>Beleg:</strong> ${esc(x.beleg.text)}</span></p>${baustein}</div></li>`;
+    }).join('');
+    return `<section class="abschnitt" aria-labelledby="ma-titel"><h2 id="ma-titel">Was Sie tun können</h2><p>Die Reihenfolge richtet sich zuerst nach dem, was in diesem Check auffiel, dann nach der Stärke der Belege. Ob eine Massnahme Ihre Nennung erhöht, ist für keine davon gesichert.</p><ol class="massnahmen">${zeilen}</ol></section>`;
+  }
+
   const grenzen = `<section class="abschnitt"><div class="hinweis"><h3>So lesen Sie diesen Bericht</h3><p style="margin-top:0.5rem">Die Zahlen zeigen, was die Dienste bei diesen Fragen an diesem Tag geantwortet haben. Nach einer Änderung auf Ihrer Website ist eine bessere Nennung möglich, aber nicht garantiert. Die Auswertung der Antworten übernimmt ein Sprachmodell, deshalb können einzelne Fälle falsch zugeordnet sein.</p></div></section>`;
 
   function zeigen(d: any) {
@@ -94,10 +112,20 @@ import Base from '../layouts/Base.astro';
       const k = d.bericht.kennzahlen;
       const alleLeer = Object.values<any>(k).every((p) => !p.laeufe);
       if (alleLeer) html += `<section class="abschnitt"><div class="befund" style="border-left-color:var(--fehler)"><strong>Keine Antwort der Dienste auswertbar.</strong><span class="marke-beleg">${d.bericht.fehler_laeufe} Läufe sind fehlgeschlagen. Das ist ein technischer Fehler, kein Ergebnis über Ihren Betrieb.</span></div></section>`;
-      else html += dienste(k) + nachEbene(k) + themen(k, Object.fromEntries((b.themen ?? []).map((t: any) => [t.id, t.name]))) + konkurrenzQuellen(k);
+      else {
+        const r = auswerten({ bericht: d.bericht, betrieb: b, seitencheck: d.seitencheck });
+        html += einschaetzungHtml(r.einschaetzung) + massnahmenHtml(r.massnahmen, !!d.seitencheck && !d.seitencheck.keine_website);
+        html += `<div class="details-kopf"><h2>Die Details</h2><p>Für alle, die genauer hinschauen wollen: die Messung nach Dienst, Ebene und Thema, die genannte Konkurrenz und der Seitencheck.</p></div>`;
+        html += dienste(k) + nachEbene(k) + themen(k, Object.fromEntries((b.themen ?? []).map((t: any) => [t.id, t.name]))) + konkurrenzQuellen(k);
+      }
     } else if (d.status !== 'fertig') html += '<section class="abschnitt"><div class="skelett"></div></section>';
     html += website(d.seitencheck) + grenzen;
     wurzel.innerHTML = html;
+    wurzel.querySelectorAll<HTMLButtonElement>('button.kopieren').forEach((bt) => bt.addEventListener('click', async () => {
+      const text = bt.parentElement?.querySelector('code')?.textContent ?? '';
+      try { await navigator.clipboard.writeText(text); bt.textContent = 'Kopiert'; } catch { bt.textContent = 'Bitte von Hand markieren'; }
+      setTimeout(() => { bt.textContent = 'Kopieren'; }, 2500);
+    }));
     document.title = `Bericht ${b.name} | GEO-Check`;
   }
 
