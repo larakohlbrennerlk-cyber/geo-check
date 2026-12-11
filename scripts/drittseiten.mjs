@@ -16,7 +16,7 @@ async function seitentext(url) {
 // laeufe: gespeicherte Läufe mit antwort.quellen und ausw.firmen. Gibt höchstens `max` Domains zurück, nach Läufen sortiert.
 export async function drittseitenPruefen(b, laeufe, max = 6) {
   const eigen = strip(b.domain || '');
-  const eigenKern = norm(eigen.split('.')[0]);
+  const eigenKern = norm(eigen.split('.')[0]).replace(/ /g, '');
   const konkurrenz = new Set(laeufe.flatMap((l) => (l.ausw?.firmen ?? []).filter((f) => !f.ist_ziel && f.gleiche_branche !== false).map((f) => norm(f.name).replace(/ /g, ''))));
   const dom = new Map();
   laeufe.forEach((l, i) => {
@@ -45,7 +45,7 @@ export async function drittseitenPruefen(b, laeufe, max = 6) {
       // Nur als Lücke zählen, wenn die Seite andere Betriebe der Branche nennt (sonst ist sie ein Verzeichnis für etwas anderes).
       const k = konkNamen.filter((x) => n.includes(x)).length;
       konkurrenz_dort = Math.max(konkurrenz_dort, k);
-      treffer.push(k > 0 ? 'nicht genannt' : 'ohne Branchenbezug');
+      treffer.push(k >= 2 ? 'nicht genannt' : 'ohne Branchenbezug');
     }
     const betrieb_dort = treffer.includes('genannt') ? 'genannt' : !treffer.length || treffer.every((t) => t === 'nicht prüfbar') ? 'nicht prüfbar' : treffer.includes('nicht genannt') ? 'nicht genannt' : 'ohne Branchenbezug';
     return { domain: e.domain, laeufe: e.laeufe.size, dienste: [...e.dienste], url: urls[0] ?? null, betrieb_dort, konkurrenz_dort };
